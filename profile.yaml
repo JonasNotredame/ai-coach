@@ -1,0 +1,29 @@
+# Jouw profiel & doelen - wordt meegegeven aan de AI coach
+sport: Wielrennen, Krachttraining
+doel: Mijn FTP verhogen en klaar zijn voor een nieuwe wielrenseizoen in maart en mijn bovenlichaam aanzienlijk sterker maken
+niveau: Intermediate tot Advanced
+beschikbare_trainingsdagen_per_week: 5
+
+# Vast wekelijks schema. Toegestane waarden: rust, gym, interval_fiets, duurrit, lange_duurrit
+weekschema:
+  maandag: rust
+  dinsdag: interval_fiets
+  woensdag: gym
+  donderdag: rust
+  vrijdag: interval_fiets
+  zaterdag: lange_duurrit
+  zondag: gym
+
+# Streefdatum om in goede vorm te zijn. De seizoensfase (Basis/Opbouw/Piek) wordt
+# hier automatisch uit afgeleid (>10 weken te gaan = Basis, 4-10 weken = Opbouw,
+# <=3 weken = Piek), net als het wekelijks trainingsvolume en de intensiteit.
+# Dit hoeft nooit handmatig bijgewerkt te worden.
+doeldatum: 2027-03-14
+
+# Uitgangspunt voor progressieve opbouw: bouw hierop verder, elke week een
+# beetje meer, tot de volgende seizoensfase wordt bereikt
+recente_intervalopbouw: "Laatste 3 weken: 5x5min -> 4x8min -> 3x10min (huidige week, Z3)"
+
+notities: >
+  Houd rekening met werkdagen: liever korte intensieve trainingen
+  doordeweeks, langere duurritten in het weekend.
