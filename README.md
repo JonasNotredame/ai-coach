@@ -127,7 +127,7 @@ it means for your form, one recommendation).
 >
 > Rides from the Garmin watch sync directly and get full data. Gym/strength sessions
 > from the Samsung watch currently go out via Strava, so those will still show up as
-> near-empty activities for `--analyze` — there's no direct Samsung-to-Intervals.icu
+> near-empty activities for `--report` — there's no direct Samsung-to-Intervals.icu
 > sync available. If you want rich gym data too, log sets/reps/RPE manually in
 > Intervals.icu after the session, or find an app that uploads `WeightTraining`
 > activities to Intervals.icu directly instead of via Strava.
@@ -140,9 +140,9 @@ workout to `plan.json`.
 
 | You want to...                                 | Run this                                                                                                       |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Get/refresh tomorrow's plan                    | `python3 coach.py`                                                                                             |
+| Plan the next 28 days (or `--days N`, `--from`/`--to`) | `python3 coach.py`                                                                                     |
 | See the saved plan                             | `python3 coach.py --show`                                                                                      |
-| Get your last session reviewed + plan tomorrow | `python3 coach.py --analyze`                                                                                   |
+| Get a report on your last session              | `python3 coach.py --report`                                                                                    |
 | Change what the coach should do                | Edit [profile.yaml](profile.yaml) or [rules.md](rules.md) — no restart needed, they're read fresh on every run |
 | Check what the automated run did overnight     | `cat coach.log` / `cat coach.error.log`                                                                        |
 
