@@ -2,3 +2,6 @@
 .env
 plan.json
 plan.png
+venv/
+__pycache__/
+*.log

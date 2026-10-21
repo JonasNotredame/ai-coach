@@ -19,7 +19,7 @@ Intervals.icu is **read-only** — nothing is ever written back to it.
 - Python 3
 - [Ollama](https://ollama.com) running locally with a Qwen model pulled, e.g.:
   ```bash
-  ollama pull qwen2.5-coder:32b
+  ollama pull qwen2.5:14b
   ```
 - An [Intervals.icu](https://intervals.icu) account and API key (Settings → Developer)
 
@@ -42,27 +42,25 @@ Optional overrides (defaults shown):
 
 ```
 OLLAMA_URL=http://localhost:11434/api/chat
-OLLAMA_MODEL=qwen2.5-coder:32b
+OLLAMA_MODEL=qwen2.5:14b
 ```
 
 ## Configuration
 
 - **[profile.yaml](profile.yaml)** — your sports, goals, level, `weekschema` (a fixed
   weekly schedule: `rust`/`gym`/`interval_fiets`/`duurrit`/`lange_duurrit` per weekday),
-  your `doeldatum` (target date to be in shape), and `recente_intervalopbouw` (your
-  actual recent interval progression, used as the starting point for progressive
-  overload). The season phase (Basis/Opbouw/Piek) and weekly volume are **not** set
+  and your `doeldatum` (target date to be in shape). Progressive overload starts from the
+  last comparable Workout in `plan.json`. The season phase (Basis/Opbouw/Piek) and weekly volume are **not** set
   manually — they're derived automatically from how many weeks remain until
   `doeldatum` (see "Season planning" below). The weekday-to-slot mapping is
   deterministic (decided in code, not by the LLM); the coach only fills in the concrete
   content of that slot. FTP is also _not_ set here — it's fetched live from your
   Intervals.icu sport settings, and used to compute exact wattage targets per power zone.
-- **[rules.md](rules.md)** — the training rules the coach must follow: how TSB maps to
-  intensity, the automatic season-phase thresholds and what each phase means (e.g.
-  Basis phase reduces the Friday interval slot to an easy endurance ride, allows
-  optional sprints), Saturday's distinct long-ride guidance, progressive overload
-  expectations, and the requirement that every workout includes concrete watts/sets/reps
-  instead of vague zone names.
+- **[rules.md](rules.md)** — the judgment rules sent to the LLM (English), split in
+  sections: general progression, cycling/gym specificity (concrete watts/sets/reps)
+  and what each Seizoensfase means. Only the sections relevant to the Slot are sent.
+  TSB bands, the Slot override, the weekly gym cap and the endurance rides are
+  enforced in code (see [docs/adr](docs/adr)).
 
 ## Usage
 
@@ -72,6 +70,10 @@ Run manually whenever you want a plan for tomorrow:
 source venv/bin/activate
 python3 coach.py
 ```
+
+Code layout: `coach.py` (CLI), `schedule.py` (Slots, Slot override, endurance rides),
+`llm.py` (Ollama calls, validation), `intervals.py` (Intervals.icu API), `plan.py`
+(`plan.json` + `plan.png`), `config.py`. Vocabulary: see [GLOSSARY.md](GLOSSARY.md).
 
 This will:
 
@@ -86,7 +88,11 @@ This will:
    interval / long ride), check the weather forecast (an outdoor slot becomes an
    indoor trainer session (`VirtualRide`) if rain/storm is forecast, or if you pass
    `--indoor` for tomorrow), and ask the coach for the concrete content (exact wattage
-   from your FTP, or sets/reps for gym) before saving it to `plan.json`
+   from your FTP, or sets/reps for gym) before saving it to `plan.json`. Only
+   `interval_fiets` and `gym` Slots call the LLM; `duurrit`/`lange_duurrit` are built
+   in code with a duration that grows weekly, and the output is validated (retried up
+   to 3 times). If TSB is too low the Slot is downgraded first (< -10: intervals become
+   an easy ride, < -20: rest).
 
 Show the saved plan (also regenerates `plan.png`) without planning anything:
 
@@ -118,8 +124,8 @@ trained today. To force a day to be re-planned, delete its entry from `plan.json
 
 ### After finishing a training
 
-Run with `--analyze` right after a session to have the coach review it first and use
-that feedback when planning tomorrow:
+Run with `--analyze` right after a session to summarise it (rule-based, no LLM, from
+load/RPE/feel) and use that feedback when planning tomorrow:
 
 ```bash
 python3 coach.py --analyze
