@@ -195,6 +195,63 @@ def determine_season_phase(doeldatum):
     return "Basis"
 
 
+def apply_slot_override(slot, tsb):
+    """Verlaagt het Slot als de Form (TSB) te laag is voor het geplande Slot."""
+    if slot == "rust":
+        return slot
+    if tsb < -20:
+        return "rust"
+    if tsb < -10 and slot == "interval_fiets":
+        return "duurrit"
+    return slot
+
+
+def tsb_guidance(tsb):
+    if tsb < -10:
+        return "Form is low: low intensity only (Z1/Z2), no intervals."
+    if tsb < 5:
+        return "Form is normal: normal training load is allowed."
+    if tsb <= 15:
+        return "Form is good: a hard interval session is appropriate."
+    return "Form is very high (risk of detraining): increase volume."
+
+
+def check_weekschema(weekschema):
+    """Waarschuwt als het Weekschema de vaste regels uit rules.md schendt."""
+    days = [weekschema.get(day, "rust") for day in DUTCH_WEEKDAYS]
+    if days.count("gym") > 2:
+        print("⚠️ Weekschema heeft meer dan 2x gym (max 2 per week).")
+    for i, slot in enumerate(days):
+        if slot == "interval_fiets" and days[(i + 1) % 7] == "interval_fiets":
+            print(f"⚠️ Weekschema heeft twee opeenvolgende intervaldagen ({DUTCH_WEEKDAYS[i]}).")
+
+
+ENDURANCE_MINUTES = {
+    # slot: (startduur, wekelijkse toename, maximum) in minuten
+    "duurrit": (60, 5, 90),
+    "lange_duurrit": (150, 10, 210),
+}
+
+
+def build_endurance_workout(slot, ftp, previous, indoor):
+    """Bouwt een duurrit-Workout in code: enkel de duur groeit per week (progressive overload)."""
+    start, step, cap = ENDURANCE_MINUTES[slot]
+    last = previous.get("duration_min") if previous else None
+    minutes = min(cap, last + step) if last else start
+    main = minutes - 10
+
+    if ftp:
+        z2 = f"{round(ftp * 0.56)}-{round(ftp * 0.75)}W (Z2)"
+        z1 = f"<{round(ftp * 0.55)}W (Z1)"
+    else:
+        z2, z1 = "56-75% FTP (Z2)", "<55% FTP (Z1)"
+
+    label = "Lange duurrit" if slot == "lange_duurrit" else "Duurrit"
+    title = f"{label} {minutes} min Z2" + (" (binnen)" if indoor else "")
+    steps = f"{main}min @ {z2}, constant tempo\n10min uitfietsen @ {z1}"
+    return title, steps, minutes
+
+
 def get_weekly_slot(date):
     """Bepaalt het vaste weekschema-slot voor een datum, met fase-afhankelijke overrides."""
     with open(PROFILE_PATH, "r") as f:
@@ -243,47 +300,23 @@ def get_last_activity():
 
 
 def analyze_last_activity(activity):
-    """Laat Qwen de laatst voltooide training kort beoordelen, als feedback voor de volgende planning."""
-    # Strava-activiteiten geven via de API enkel basisvelden terug (geen power/HR/RPE)
-    relevant_fields = {
-        k: v for k, v in activity.items()
-        if k in ("name", "type", "start_date_local", "icu_training_load",
-                  "moving_time", "icu_rpe", "feel", "perceived_exertion",
-                  "average_watts", "hr_load", "power_load", "source")
-        and v is not None
-    }
+    """Vat de laatst voltooide activiteit samen met vaste regels (geen LLM), als feedback
+    voor de volgende planning."""
+    parts = [f"Last activity: {activity.get('name', 'unknown')}"]
+    if activity.get("moving_time"):
+        parts.append(f"{round(activity['moving_time'] / 60)} min")
+    if activity.get("icu_training_load") is not None:
+        parts.append(f"load {activity['icu_training_load']}")
+    summary = ", ".join(parts) + "."
 
-    system_prompt = (
-        "Je bent een wielren- en krachttrainingscoach. Beoordeel in maximaal 2 zinnen "
-        "hoe de laatste training waarschijnlijk is verlopen, op basis van de beschikbare "
-        "data (die soms beperkt is door Strava-synchronisatie). Antwoord in platte tekst, "
-        "geen JSON."
-    )
-    user_prompt = f"Laatste activiteit:\n{json.dumps(relevant_fields, indent=2)}"
-
-    print(f"🔍 Laatste training wordt geanalyseerd ({OLLAMA_MODEL})...")
-
-    try:
-        response = requests.post(
-            OLLAMA_URL,
-            json={
-                "model": OLLAMA_MODEL,
-                "messages": [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
-                "stream": False,
-            },
-        )
-        if response.status_code != 200:
-            print(f"❌ Analyse-fout (Status {response.status_code}): {response.text}")
-            return None
-
-        return response.json()["message"]["content"].strip()
-
-    except Exception as e:
-        print(f"❌ Er ging iets mis bij het analyseren van de training: {e}")
-        return None
+    rpe, feel = activity.get("icu_rpe"), activity.get("feel")
+    if (rpe is not None and rpe >= 8) or (feel is not None and feel >= 4):
+        summary += " It felt hard: prefer a conservative next Workout."
+    elif (rpe is not None and rpe <= 4) or (feel is not None and feel <= 2):
+        summary += " It felt easy: progression can continue as planned."
+    else:
+        summary += " No effort feedback available: progress as planned."
+    return summary
 
 
 def load_plan():
@@ -298,8 +331,15 @@ def load_plan():
         return {}
 
 
-def save_workout_to_plan(date_str, workout_title, workout_text, workout_type="Ride", slot=None):
-    """Slaat de training lokaal op in plan.json (er wordt niets naar Intervals.icu geschreven)."""
+def _write_plan(plan):
+    tmp_path = f"{PLAN_PATH}.tmp"
+    with open(tmp_path, "w") as f:
+        json.dump(dict(sorted(plan.items())), f, indent=2, ensure_ascii=False)
+    os.replace(tmp_path, PLAN_PATH)
+
+
+def save_workout_to_plan(date_str, workout_title, workout_text, workout_type="Ride", slot=None, duration_min=None):
+    """Slaat de Workout lokaal op in plan.json (er wordt niets naar Intervals.icu geschreven)."""
     if workout_type not in VALID_WORKOUT_TYPES:
         workout_type = "Ride"
 
@@ -309,13 +349,24 @@ def save_workout_to_plan(date_str, workout_title, workout_text, workout_type="Ri
         "workout": workout_text,
         "type": workout_type,
         "slot": slot,
+        "duration_min": duration_min,
         "planned_at": datetime.now().isoformat(timespec="seconds"),
     }
-    tmp_path = f"{PLAN_PATH}.tmp"
-    with open(tmp_path, "w") as f:
-        json.dump(dict(sorted(plan.items())), f, indent=2, ensure_ascii=False)
-    os.replace(tmp_path, PLAN_PATH)
+    _write_plan(plan)
     print(f"💾 Training '{workout_title}' opgeslagen in plan.json voor {date_str}.")
+
+
+def remove_workout_from_plan(date_str):
+    plan = load_plan()
+    if plan.pop(date_str, None) is not None:
+        _write_plan(plan)
+        print(f"🗑️ Eerder geplande training van {date_str} verwijderd (rustdag).")
+
+
+def previous_workout(date_str, slot):
+    """De laatste eerder geplande Workout met hetzelfde Slot, als vertrekpunt voor progressive overload."""
+    earlier = [(d, w) for d, w in load_plan().items() if d < date_str and w.get("slot") == slot]
+    return max(earlier, key=lambda item: item[0])[1] if earlier else None
 
 
 def render_plan_png(plan):
@@ -476,65 +527,50 @@ def validate_workout(slot, steps, ftp):
     return None
 
 
-def build_planning_context(profile, week_number, slot):
-    """Bouwt de doel- en progressie-context voor de prompt: hoeveel weken nog tot de
-    streefdatum, en een concreet, wekelijks opbouwend richtpunt voor dit slottype.
-    Geen vaste uren-targets - het volume/intensiteit wordt afgeleid van de doeldatum
-    en seizoensfase, zoals in rules.md beschreven (progressive overload)."""
-    lines = []
-
-    doeldatum = profile.get("doeldatum")
-    if doeldatum:
-        if isinstance(doeldatum, str):
-            doeldatum = datetime.strptime(doeldatum, "%Y-%m-%d").date()
-        weken_resterend = max(0, (doeldatum - datetime.now().date()).days // 7)
-        lines.append(f"Nog ongeveer {weken_resterend} weken tot de streefdatum ({doeldatum}).")
-
-    lines.append(f"Dit is week {week_number} van het huidige 4-wekenplan - bouw voort op vorige week (progressive overload).")
-
-    if slot == "interval_fiets":
-        baseline = profile.get("recente_intervalopbouw", "")
-        suggestie = round(30 * (1.12 ** week_number))
-        lines.append(
-            f"Interval-opbouw tot nu toe: {baseline}. Richt deze week op ongeveer "
-            f"{suggestie} minuten totale kwaliteitstijd (verdeeld over de herhalingen), "
-            "een lichte toename t.o.v. vorige week."
-        )
-    elif slot == "lange_duurrit":
-        lines.append("Bouw de duur van deze lange duurrit licht op t.o.v. vorige week.")
-    elif slot == "gym":
-        lines.append("Verhoog waar mogelijk herhalingen, sets of RPE t.o.v. de vorige gelijkaardige sessie.")
-
-    return "\n".join(lines)
+def build_planning_context(profile, date, slot, previous):
+    return ""
 
 
 def _plan_single_day(fitness, ftp, power_zones_text, profile, date, weather_map, feedback=None, force_indoor=False, force_outdoor=False):
-    """Genereert en pusht de training voor één specifieke dag. Geeft True terug als er
+    """Genereert en bewaart de Workout voor één specifieke dag. Geeft True terug als er
     iets gepland werd (False bij een rustdag)."""
     date_str = date.strftime("%Y-%m-%d")
     slot, season_phase = get_weekly_slot(date)
+    day_offset = (date.date() - datetime.now().date()).days
+
+    # De huidige TSB zegt enkel iets over morgen, niet over dagen verderop
+    if day_offset <= 1:
+        overridden = apply_slot_override(slot, fitness["tsb"])
+        if overridden != slot:
+            print(f"🛑 Slot override ({date_str}): {slot} -> {overridden} (TSB {fitness['tsb']:.1f})")
+            slot = overridden
+            if slot == "rust":
+                remove_workout_from_plan(date_str)
     if slot == "rust":
         return False
 
-    day_offset = (date.date() - datetime.now().date()).days
     if force_outdoor:
         indoor_forced = False
     else:
         indoor_forced = (day_offset <= 1 and force_indoor) or weather_map.get(date_str, False)
-    week_number = max(1, day_offset // 7 + 1)
-    planning_context_text = build_planning_context(profile, week_number, slot)
-
-    advies = ask_coach_for_workout(
-        fitness, ftp, power_zones_text, slot, season_phase,
-        planning_context_text, feedback, indoor_forced, DUTCH_WEEKDAYS[date.weekday()]
-    )
-    if not advies:
-        return False
-
-    titel, omschrijving = advies
     workout_type = "VirtualRide" if indoor_forced and slot != "gym" else SLOT_TYPE_MAP.get(slot, "Ride")
+    previous = previous_workout(date_str, slot)
+
+    if slot in ENDURANCE_MINUTES:
+        titel, omschrijving, minutes = build_endurance_workout(slot, ftp, previous, indoor_forced)
+    else:
+        minutes = None
+        planning_context_text = build_planning_context(profile, date, slot, previous)
+        advies = ask_coach_for_workout(
+            fitness, ftp, power_zones_text, slot, season_phase,
+            planning_context_text, feedback, indoor_forced, DUTCH_WEEKDAYS[date.weekday()]
+        )
+        if not advies:
+            return False
+        titel, omschrijving = advies
+
     print(f"\n📋 {date_str} ({SLOT_LABELS.get(slot, slot)}): {titel}")
-    save_workout_to_plan(date_str, titel, omschrijving, workout_type, slot)
+    save_workout_to_plan(date_str, titel, omschrijving, workout_type, slot, minutes)
     return True
 
 
@@ -547,6 +583,7 @@ def plan_month_ahead(fitness, last_training_feedback=None, force_indoor_tomorrow
     with open(PROFILE_PATH, "r") as f:
         profile = yaml.safe_load(f) or {}
 
+    check_weekschema(profile.get("weekschema", {}) or {})
     tomorrow = datetime.now() + timedelta(days=1)
     horizon_end = datetime.now() + timedelta(days=horizon_days)
     weather_map = get_weather_forecast(16)
