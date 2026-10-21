@@ -14,15 +14,9 @@ weekschema:
   zaterdag: lange_duurrit
   zondag: gym
 
-# Streefdatum om in goede vorm te zijn. De seizoensfase (Basis/Opbouw/Piek) wordt
-# hier automatisch uit afgeleid (>10 weken te gaan = Basis, 4-10 weken = Opbouw,
-# <=3 weken = Piek), net als het wekelijks trainingsvolume en de intensiteit.
-# Dit hoeft nooit handmatig bijgewerkt te worden.
+# Streefdatum om in goede vorm te zijn. De seizoensfase wordt hieruit automatisch
+# afgeleid (zie determine_season_phase in coach.py).
 doeldatum: 2027-03-14
-
-# Uitgangspunt voor progressieve opbouw: bouw hierop verder, elke week een
-# beetje meer, tot de volgende seizoensfase wordt bereikt
-recente_intervalopbouw: "Laatste 3 weken: 5x5min -> 4x8min -> 3x10min (huidige week, Z3)"
 
 notities: >
   Houd rekening met werkdagen: liever korte intensieve trainingen

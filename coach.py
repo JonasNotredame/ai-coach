@@ -36,11 +36,11 @@ VALID_WORKOUT_TYPES = {"Ride", "VirtualRide", "Run", "WeightTraining", "Swim"}
 # Elk slot in het weekschema vertaalt naar een vast Intervals.icu activiteitstype
 SLOT_TYPE_MAP = {"interval_fiets": "Ride", "duurrit": "Ride", "lange_duurrit": "Ride", "gym": "WeightTraining"}
 SLOT_LABELS = {
-    "interval_fiets": "Kwaliteits-/intervaldag op de fiets",
-    "duurrit": "Rustige duurrit op de fiets",
-    "lange_duurrit": "Lange duurrit (hoofdtraining van de week)",
-    "gym": "Krachttraining (gym)",
-    "rust": "Rustdag",
+    "interval_fiets": "Cycling quality/interval day",
+    "duurrit": "Easy endurance ride",
+    "lange_duurrit": "Long endurance ride",
+    "gym": "Strength training (gym)",
+    "rust": "Rest day",
 }
 
 # WMO weather codes die duiden op regen, onweer of sneeuw
@@ -416,44 +416,38 @@ def show_plan(days=28):
 
 
 def ask_coach_for_workout(fitness, ftp, power_zones_text, slot, season_phase, planning_context_text, last_training_feedback=None, indoor_forced=False, weekday=None):
-    """Laat Qwen (via lokale Ollama) de invulling van een vastgelegd trainingsslot bepalen."""
+    """Laat Qwen (via lokale Ollama) de invulling van een vastgelegd Slot bepalen."""
     with open(PROFILE_PATH, "r") as f:
-        profile_text = f.read()
-    with open(RULES_PATH, "r") as f:
-        rules_text = f.read()
+        profile = yaml.safe_load(f) or {}
+    profile_text = "\n".join(f"{k}: {profile[k]}" for k in ("sport", "doel", "niveau", "notities") if profile.get(k))
 
     system_prompt = (
-        "Je bent een ervaren coach voor zowel wielrennen als krachttraining. Het type "
-        "training voor morgen ligt al vast (zie slot hieronder) - jij bepaalt enkel de "
-        "concrete inhoud. Baseer je advies strikt op de trainingsregels, het "
-        "atletenprofiel en de seizoensfase. Voor fietstrainingen MOET je concrete "
-        "vermogens in watt gebruiken (zie vermogenszones hieronder), nooit enkel een "
-        "zone-naam. Voor krachttraining MOET je concrete oefeningen, sets en reps "
-        "gebruiken. Antwoord ALLEEN met geldige JSON in dit formaat: "
-        "{\"title\": \"...\", \"workout\": \"...\"}. Het veld 'workout' is een "
-        "stappenlijst gescheiden door \\n. Vermeld in de titel GEEN weekdag."
+        "You are an experienced cycling and strength coach. The Slot for the day is already "
+        "fixed; you only decide the concrete Workout content. Follow the rules strictly. "
+        "Reply ONLY with valid JSON: {\"title\": \"...\", \"workout\": \"...\"}. "
+        "'workout' is a list of steps separated by \\n. Write both in Dutch. "
+        "Do not mention the weekday in the title."
     )
-    power_zones_regel = f"VERMOGENSZONES (FTP {ftp}W):\n{power_zones_text}\n\n" if power_zones_text else ""
-    feedback_regel = f"\nFEEDBACK OP LAATSTE TRAINING:\n{last_training_feedback}\n" if last_training_feedback else ""
+    power_zones_regel = f"POWER ZONES (FTP {ftp}W):\n{power_zones_text}\n\n" if power_zones_text and slot != "gym" else ""
+    feedback_regel = f"\nFEEDBACK ON LAST ACTIVITY:\n{last_training_feedback}\n" if last_training_feedback else ""
     weer_regel = (
-        "\nWEER: morgen wordt slecht weer verwacht (regen/onweer), deze training moet "
-        "BINNEN op de hometrainer gebeuren. Vermeld dit expliciet in de titel of omschrijving "
-        "en vermijd verwijzingen naar buiten rijden (bv. klimmen, afdalingen, verkeer).\n"
-        if indoor_forced else ""
+        "\nWEATHER: bad weather expected, this ride is INDOORS on the trainer. Say so in the title "
+        "and do not refer to outdoor riding (climbs, descents, traffic).\n"
+        if indoor_forced and slot != "gym" else ""
     )
     user_prompt = (
-        f"PROFIEL & DOELEN:\n{profile_text}\n\n"
-        f"TRAININGSREGELS:\n{rules_text}\n\n"
+        f"ATHLETE:\n{profile_text}\n\n"
+        f"RULES:\n{load_rules(slot, season_phase)}\n"
         f"SEIZOENSFASE: {season_phase}\n"
         f"{planning_context_text}\n"
-        f"DAG: {weekday}\n"
-        f"VAST SLOT VOOR DEZE DAG: {slot} ({SLOT_LABELS.get(slot, slot)})\n"
+        f"DAY: {weekday}\n"
+        f"SLOT: {slot} ({SLOT_LABELS.get(slot, slot)})\n"
         f"{weer_regel}\n"
         f"{power_zones_regel}"
-        f"HUIDIGE TRAININGSSTATUS:\nCTL (Fitness): {fitness['ctl']:.1f}\n"
-        f"ATL (Vermoeidheid): {fitness['atl']:.1f}\nTSB (Vorm): {fitness['tsb']:.1f}\n"
+        f"FORM: CTL {fitness['ctl']:.1f}, ATL {fitness['atl']:.1f}, TSB {fitness['tsb']:.1f}. "
+        f"{tsb_guidance(fitness['tsb'])}\n"
         f"{feedback_regel}\n"
-        "Stel de concrete invulling van dit slot voor deze dag voor."
+        "Write the Workout for this Slot."
     )
 
     print(f"🤖 Coach ({OLLAMA_MODEL}) wordt geraadpleegd...")
@@ -528,7 +522,30 @@ def validate_workout(slot, steps, ftp):
 
 
 def build_planning_context(profile, date, slot, previous):
-    return ""
+    """Korte context voor de prompt: weken tot de Doeldatum en de vorige vergelijkbare Workout."""
+    lines = []
+    doeldatum = profile.get("doeldatum")
+    if doeldatum:
+        if isinstance(doeldatum, str):
+            doeldatum = datetime.strptime(doeldatum, "%Y-%m-%d").date()
+        weken_resterend = max(0, (doeldatum - date.date()).days // 7)
+        lines.append(f"Weeks until the Doeldatum: {weken_resterend}.")
+
+    if previous:
+        lines.append(f"Previous {slot} Workout (make this one slightly harder):\n"
+                     f"{previous['title']}\n{previous['workout']}")
+    else:
+        lines.append("No previous Workout for this Slot: start conservatively.")
+    return "\n".join(lines)
+
+
+def load_rules(slot, season_phase):
+    """Selecteert uit rules.md enkel de secties die voor dit Slot en deze fase relevant zijn."""
+    with open(RULES_PATH, "r") as f:
+        sections = re.split(r"^## ", f.read(), flags=re.MULTILINE)[1:]
+    wanted = {"General", f"Phase: {season_phase}",
+              "Specificity: gym" if slot == "gym" else "Specificity: cycling"}
+    return "\n".join("## " + sec.strip() + "\n" for sec in sections if sec.split("\n", 1)[0].strip() in wanted)
 
 
 def _plan_single_day(fitness, ftp, power_zones_text, profile, date, weather_map, feedback=None, force_indoor=False, force_outdoor=False):
