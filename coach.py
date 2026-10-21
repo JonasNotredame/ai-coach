@@ -3,7 +3,9 @@ import json
 import os
 from datetime import datetime, timedelta
 import requests
+import textwrap
 import yaml
+from PIL import Image, ImageDraw, ImageFont
 from requests.auth import HTTPBasicAuth
 from dotenv import load_dotenv
 
@@ -20,6 +22,8 @@ OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/chat")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5-coder:32b")
 PROFILE_PATH = os.path.join(os.path.dirname(__file__), "profile.yaml")
 RULES_PATH = os.path.join(os.path.dirname(__file__), "rules.md")
+PLAN_PATH = os.path.join(os.path.dirname(__file__), "plan.json")
+PLAN_PNG_PATH = os.path.join(os.path.dirname(__file__), "plan.png")
 
 DUTCH_WEEKDAYS = ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"]
 VALID_WORKOUT_TYPES = {"Ride", "VirtualRide", "Run", "WeightTraining", "Swim"}
@@ -36,11 +40,6 @@ SLOT_LABELS = {
 
 # WMO weather codes die duiden op regen, onweer of sneeuw
 RAIN_WEATHER_CODES = {51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 80, 81, 82, 95, 96, 97, 99}
-
-# Marker in de omschrijving om door de AI coach geplande workouts te herkennen,
-# zodat enkel die veilig verwijderd/herpland kunnen worden bij elke run
-AI_COACH_MARKER = "[AI Coach - automatisch gepland]"
-
 
 def get_weather_forecast(num_days=16):
     """Haalt de weersvoorspelling voor de komende dagen op via Open-Meteo, op basis
@@ -208,46 +207,6 @@ def get_weekly_slot(date):
     return slot, seizoensfase
 
 
-def get_workout_events(oldest_date, newest_date):
-    """Haalt alle WORKOUT-events op in een datumbereik."""
-    if not ATHLETE_ID or not API_KEY:
-        return []
-
-    url = f"https://intervals.icu/api/v1/athlete/{ATHLETE_ID}/events"
-
-    try:
-        response = requests.get(
-            url,
-            params={"oldest": oldest_date.strftime("%Y-%m-%d"), "newest": newest_date.strftime("%Y-%m-%d")},
-            auth=HTTPBasicAuth('API_KEY', API_KEY)
-        )
-        if response.status_code != 200:
-            print(f"❌ Kon bestaande events niet ophalen (Status {response.status_code}): {response.text}")
-            return []
-
-        return [e for e in response.json() if e.get("category") == "WORKOUT"]
-
-    except Exception as e:
-        print(f"❌ Er ging iets mis bij het controleren op bestaande events: {e}")
-        return []
-
-
-def clear_ai_coach_workouts(oldest_date, newest_date):
-    """Verwijdert enkel de workouts die eerder door de AI coach zelf zijn gepland,
-    zodat het plan dagelijks herzien kan worden zonder handmatig toegevoegde
-    trainingen te raken. Geeft de datums terug die nog een handmatige training hebben."""
-    url = f"https://intervals.icu/api/v1/athlete/{ATHLETE_ID}/events"
-    manual_dates = set()
-
-    for event in get_workout_events(oldest_date, newest_date):
-        if AI_COACH_MARKER in (event.get("description") or ""):
-            requests.delete(f"{url}/{event['id']}", auth=HTTPBasicAuth('API_KEY', API_KEY))
-        else:
-            manual_dates.add(event["start_date_local"][:10])
-
-    return manual_dates
-
-
 def get_last_activity():
     """Haalt de meest recente activiteit van de laatste 3 dagen op."""
     if not ATHLETE_ID or not API_KEY:
@@ -322,45 +281,85 @@ def analyze_last_activity(activity):
         return None
 
 
-def push_workout_to_calendar(date_str, workout_title, workout_text, workout_type="Ride"):
-    if not ATHLETE_ID or not API_KEY:
-        print("❌ Fout: API-gegevens ontbreken.")
-        return
+def load_plan():
+    """Leest het lokaal opgeslagen trainingsplan ({datum: training})."""
+    if not os.path.exists(PLAN_PATH):
+        return {}
+    try:
+        with open(PLAN_PATH, "r") as f:
+            return json.load(f)
+    except (json.JSONDecodeError, OSError) as e:
+        print(f"❌ Kon {PLAN_PATH} niet lezen: {e}")
+        return {}
 
+
+def save_workout_to_plan(date_str, workout_title, workout_text, workout_type="Ride", slot=None):
+    """Slaat de training lokaal op in plan.json (er wordt niets naar Intervals.icu geschreven)."""
     if workout_type not in VALID_WORKOUT_TYPES:
         workout_type = "Ride"
 
-    # De exact gecorrigeerde POST endpoint naar /events
-    url = f"https://intervals.icu/api/v1/athlete/{ATHLETE_ID}/events"
-    
-    payload = {
-        "category": "WORKOUT",
+    plan = load_plan()
+    plan[date_str] = {
+        "title": workout_title,
+        "workout": workout_text,
         "type": workout_type,
-        "start_date_local": date_str,  # Formaat: YYYY-MM-DDTHH:MM:SS
-        "name": workout_title,
-        "description": workout_text
+        "slot": slot,
+        "planned_at": datetime.now().isoformat(timespec="seconds"),
     }
-
-    print(f"📅 Training '{workout_title}' pushen naar kalender voor {date_str}...")
-
-    try:
-        response = requests.post(
-            url,
-            auth=HTTPBasicAuth('API_KEY', API_KEY),
-            json=payload
-        )
-
-        # Intervals.icu antwoordt met 200 (niet 201) bij succesvol aanmaken
-        if response.status_code in (200, 201):
-            print("✅ Succes! De training staat op je Intervals.icu kalender.")
-        else:
-            print(f"❌ Fout bij pushen (Status {response.status_code}): {response.text}")
-
-    except Exception as e:
-        print(f"❌ Netwerkfout tijdens het pushen van de workout: {e}")
+    tmp_path = f"{PLAN_PATH}.tmp"
+    with open(tmp_path, "w") as f:
+        json.dump(dict(sorted(plan.items())), f, indent=2, ensure_ascii=False)
+    os.replace(tmp_path, PLAN_PATH)
+    print(f"💾 Training '{workout_title}' opgeslagen in plan.json voor {date_str}.")
 
 
-def ask_coach_for_workout(fitness, ftp, power_zones_text, slot, season_phase, planning_context_text, last_training_feedback=None, indoor_forced=False):
+def render_plan_png(plan):
+    """Tekent het toekomstige plan als afbeelding (plan.png), één kaart per dag."""
+    def font(size, bold=False):
+        try:
+            return ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", size, index=1 if bold else 0)
+        except OSError:
+            return ImageFont.load_default()
+
+    f_title, f_body = font(20, True), font(16)
+    colors = {"WeightTraining": "#8e44ad", "VirtualRide": "#2980b9", "Ride": "#27ae60"}
+    width, pad, wrap = 1000, 20, 95
+    cards = []
+    for date_str, w in plan.items():
+        day = datetime.strptime(date_str, "%Y-%m-%d").strftime("%a %d %b")
+        lines = [ln for part in w["workout"].split("\n") for ln in (textwrap.wrap(part, wrap) or [""])]
+        cards.append((f"{day}  -  {w['title']}", lines, colors.get(w["type"], "#7f8c8d")))
+
+    height = pad + sum(46 + 22 * len(c[1]) + 14 for c in cards) + pad
+    img = Image.new("RGB", (width, max(height, 100)), "white")
+    draw = ImageDraw.Draw(img)
+    y = pad
+    for title, lines, color in cards:
+        card_h = 46 + 22 * len(lines)
+        draw.rounded_rectangle([pad, y, width - pad, y + card_h], 10, fill="#f4f6f8", outline="#d5d9de")
+        draw.rectangle([pad, y, pad + 8, y + card_h], fill=color)
+        draw.text((pad + 24, y + 10), title, fill="#222", font=f_title)
+        for i, ln in enumerate(lines):
+            draw.text((pad + 24, y + 42 + 22 * i), ln, fill="#444", font=f_body)
+        y += card_h + 14
+    img.save(PLAN_PNG_PATH)
+    print(f"🖼️ Plan afbeelding opgeslagen: {PLAN_PNG_PATH}")
+
+
+def show_plan(days=28):
+    """Print het opgeslagen plan vanaf vandaag."""
+    today = datetime.now().strftime("%Y-%m-%d")
+    plan = {d: w for d, w in load_plan().items() if d >= today}
+    if not plan:
+        print("ℹ️ Nog geen trainingen gepland. Run `python3 coach.py` om een plan te maken.")
+        return
+    plan = dict(list(plan.items())[:days])
+    for date_str, w in plan.items():
+        print(f"\n📋 {date_str} [{w['type']}] {w['title']}\n{w['workout']}")
+    render_plan_png(plan)
+
+
+def ask_coach_for_workout(fitness, ftp, power_zones_text, slot, season_phase, planning_context_text, last_training_feedback=None, indoor_forced=False, weekday=None):
     """Laat Qwen (via lokale Ollama) de invulling van een vastgelegd trainingsslot bepalen."""
     with open(PROFILE_PATH, "r") as f:
         profile_text = f.read()
@@ -376,7 +375,7 @@ def ask_coach_for_workout(fitness, ftp, power_zones_text, slot, season_phase, pl
         "zone-naam. Voor krachttraining MOET je concrete oefeningen, sets en reps "
         "gebruiken. Antwoord ALLEEN met geldige JSON in dit formaat: "
         "{\"title\": \"...\", \"workout\": \"...\"}. Het veld 'workout' is een "
-        "stappenlijst gescheiden door \\n."
+        "stappenlijst gescheiden door \\n. Vermeld in de titel GEEN weekdag."
     )
     power_zones_regel = f"VERMOGENSZONES (FTP {ftp}W):\n{power_zones_text}\n\n" if power_zones_text else ""
     feedback_regel = f"\nFEEDBACK OP LAATSTE TRAINING:\n{last_training_feedback}\n" if last_training_feedback else ""
@@ -391,6 +390,7 @@ def ask_coach_for_workout(fitness, ftp, power_zones_text, slot, season_phase, pl
         f"TRAININGSREGELS:\n{rules_text}\n\n"
         f"SEIZOENSFASE: {season_phase}\n"
         f"{planning_context_text}\n"
+        f"DAG: {weekday}\n"
         f"VAST SLOT VOOR DEZE DAG: {slot} ({SLOT_LABELS.get(slot, slot)})\n"
         f"{weer_regel}\n"
         f"{power_zones_regel}"
@@ -461,7 +461,7 @@ def build_planning_context(profile, week_number, slot):
     return "\n".join(lines)
 
 
-def _plan_single_day(fitness, ftp, power_zones_text, profile, date, weather_map, feedback=None, force_indoor=False):
+def _plan_single_day(fitness, ftp, power_zones_text, profile, date, weather_map, feedback=None, force_indoor=False, force_outdoor=False):
     """Genereert en pusht de training voor één specifieke dag. Geeft True terug als er
     iets gepland werd (False bij een rustdag)."""
     date_str = date.strftime("%Y-%m-%d")
@@ -470,26 +470,28 @@ def _plan_single_day(fitness, ftp, power_zones_text, profile, date, weather_map,
         return False
 
     day_offset = (date.date() - datetime.now().date()).days
-    indoor_forced = (day_offset <= 1 and force_indoor) or weather_map.get(date_str, False)
+    if force_outdoor:
+        indoor_forced = False
+    else:
+        indoor_forced = (day_offset <= 1 and force_indoor) or weather_map.get(date_str, False)
     week_number = max(1, day_offset // 7 + 1)
     planning_context_text = build_planning_context(profile, week_number, slot)
 
     advies = ask_coach_for_workout(
         fitness, ftp, power_zones_text, slot, season_phase,
-        planning_context_text, feedback, indoor_forced
+        planning_context_text, feedback, indoor_forced, DUTCH_WEEKDAYS[date.weekday()]
     )
     if not advies:
         return False
 
     titel, omschrijving = advies
     workout_type = "VirtualRide" if indoor_forced and slot != "gym" else SLOT_TYPE_MAP.get(slot, "Ride")
-    omschrijving_met_marker = f"{omschrijving}\n\n{AI_COACH_MARKER}"
     print(f"\n📋 {date_str} ({SLOT_LABELS.get(slot, slot)}): {titel}")
-    push_workout_to_calendar(f"{date_str}T09:00:00", titel, omschrijving_met_marker, workout_type)
+    save_workout_to_plan(date_str, titel, omschrijving, workout_type, slot)
     return True
 
 
-def plan_month_ahead(fitness, last_training_feedback=None, force_indoor_tomorrow=False, horizon_days=28):
+def plan_month_ahead(fitness, last_training_feedback=None, force_indoor_tomorrow=False, horizon_days=28, force_outdoor_tomorrow=False):
     """Houdt een rollend plan van `horizon_days` bij in plaats van alles telkens te
     herplannen: enkel morgen wordt elke run opnieuw bekeken (met de laatste fitness,
     feedback en weer), en eventuele open plekken verderop (normaal gezien enkel de
@@ -506,25 +508,20 @@ def plan_month_ahead(fitness, last_training_feedback=None, force_indoor_tomorrow
 
     # 1. Morgen altijd verversen met de nieuwste fitness/feedback/weer
     print(f"\n🗓️ Training voor morgen ({tomorrow.strftime('%d/%m')}) wordt herzien...")
-    manual_dates = clear_ai_coach_workouts(tomorrow, tomorrow)
-    if tomorrow.strftime("%Y-%m-%d") in manual_dates:
-        print("\n📌 Morgen staat al een handmatige training gepland, overgeslagen.")
-    else:
-        _plan_single_day(fitness, ftp, power_zones_text, profile, tomorrow, weather_map, last_training_feedback, force_indoor_tomorrow)
+    _plan_single_day(fitness, ftp, power_zones_text, profile, tomorrow, weather_map, last_training_feedback,
+                     force_indoor_tomorrow, force_outdoor_tomorrow)
 
     # 2. Eventuele open dagen verderop aanvullen (normaal enkel de nieuwe dag op dag+horizon_days)
-    bestaande = get_workout_events(tomorrow + timedelta(days=1), horizon_end)
-    bezette_dates = {e["start_date_local"][:10] for e in bestaande}
-
+    bestaand = load_plan()
     for day_offset in range(2, horizon_days + 1):
         date = datetime.now() + timedelta(days=day_offset)
-        if date.strftime("%Y-%m-%d") in bezette_dates:
+        if date.strftime("%Y-%m-%d") in bestaand:
             continue
         _plan_single_day(fitness, ftp, power_zones_text, profile, date, weather_map)
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="AI Coach voor Intervals.icu")
+    parser = argparse.ArgumentParser(description="AI Coach (leest Intervals.icu, plan wordt lokaal opgeslagen)")
     parser.add_argument(
         "--analyze", action="store_true",
         help="Analyseer de laatst voltooide training voordat de volgende wordt gepland"
@@ -533,7 +530,19 @@ if __name__ == "__main__":
         "--indoor", action="store_true",
         help="Forceer een binnen/hometrainer-training voor morgen, ongeacht de weersvoorspelling"
     )
+    parser.add_argument(
+        "--outdoor", action="store_true",
+        help="Forceer een buitenrit voor morgen (namiddag, 14:00), ongeacht de weersvoorspelling"
+    )
+    parser.add_argument(
+        "--show", action="store_true",
+        help="Toon het opgeslagen trainingsplan (zonder iets te plannen)"
+    )
     args = parser.parse_args()
+
+    if args.show:
+        show_plan()
+        raise SystemExit
 
     # 1. Haal huidige fitness op
     fitness = get_current_fitness()
@@ -550,4 +559,5 @@ if __name__ == "__main__":
                 print("\nℹ️ Geen recente activiteit gevonden om te analyseren.")
 
         # 2. Plan/herzie de komende 4 weken, dag per dag, met concrete trainingen
-        plan_month_ahead(fitness, feedback, args.indoor)
+        plan_month_ahead(fitness, feedback, args.indoor, force_outdoor_tomorrow=args.outdoor)
+        show_plan()

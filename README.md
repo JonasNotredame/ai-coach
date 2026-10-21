@@ -3,15 +3,15 @@
 A personal AI training coach for [Intervals.icu](https://intervals.icu). It reads your
 current fitness (CTL/ATL/TSB) and FTP from Intervals.icu, asks a locally running LLM
 (Qwen, via [Ollama](https://ollama.com)) to decide tomorrow's training based on your
-profile and training rules, and pushes the result straight to your Intervals.icu
-calendar.
+profile and training rules, and saves the result locally in `plan.json` (plus a readable `plan.png`).
+Intervals.icu is **read-only** — nothing is ever written back to it.
 
 ```
 [ Intervals.icu API ] ──(fitness, FTP, activities)──> [ coach.py ]
                                                               │
                                              (profile.yaml + rules.md)
                                                               ▼
-[ Intervals.icu calendar ] <──(push workout)────── [ Qwen via Ollama ]
+[ plan.json (local) ]     <──(save workout)────── [ Qwen via Ollama ]
 ```
 
 ## Prerequisites
@@ -81,14 +81,18 @@ This will:
    from being up to date
 3. Fill in any **empty days further out** in the rolling 4-week window — normally just
    the single new day that falls at the 4-week mark, so a normal run is only 1-2 LLM
-   calls, not a full rebuild. Rest days and any day you already have a workout on
-   (planned by the coach or added manually) are left alone.
+   calls, not a full rebuild. Rest days and days already in `plan.json` are left alone.
 4. For each day planned, resolve the fixed slot from `weekschema` (rest / gym /
    interval / long ride), check the weather forecast (an outdoor slot becomes an
    indoor trainer session (`VirtualRide`) if rain/storm is forecast, or if you pass
    `--indoor` for tomorrow), and ask the coach for the concrete content (exact wattage
-   from your FTP, or sets/reps for gym) before pushing it to your Intervals.icu
-   calendar for 09:00 that day
+   from your FTP, or sets/reps for gym) before saving it to `plan.json`
+
+Show the saved plan (also regenerates `plan.png`) without planning anything:
+
+```bash
+python3 coach.py --show
+```
 
 Force an indoor/trainer session for tomorrow regardless of the forecast:
 
@@ -110,9 +114,7 @@ since you only do one quality session per week at that point in the season.
 The plan is a **rolling 4-week window**, not a fixed one-off plan. Each run refreshes
 only tomorrow and tops up the far edge of the window — it does not wipe and regenerate
 already-planned days, so good future plans aren't needlessly redone just because you
-trained today. Workouts the coach previously planned are tracked via a hidden marker in
-the description so they can be safely replaced; workouts you add manually in
-Intervals.icu are never touched.
+trained today. To force a day to be re-planned, delete its entry from `plan.json`.
 
 ### After finishing a training
 
@@ -139,18 +141,19 @@ python3 coach.py --analyze
 ## How to talk to the coach
 
 There's no chat interface — you "talk" to the AI coach by running `coach.py` with
-different flags, and it talks back by printing to the terminal and writing the planned
-workout to your Intervals.icu calendar.
+different flags, and it talks back by printing to the terminal and saving the planned
+workout to `plan.json`.
 
 | You want to...                                 | Run this                                                                                                       |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | Get/refresh tomorrow's plan                    | `python3 coach.py`                                                                                             |
+| See the saved plan                             | `python3 coach.py --show`                                                                                      |
 | Get your last session reviewed + plan tomorrow | `python3 coach.py --analyze`                                                                                   |
 | Change what the coach should do                | Edit [profile.yaml](profile.yaml) or [rules.md](rules.md) — no restart needed, they're read fresh on every run |
 | Check what the automated run did overnight     | `cat coach.log` / `cat coach.error.log`                                                                        |
 
 The coach itself has no memory between runs beyond what's stored in Intervals.icu
-(fitness data, FTP, past activities, calendar events) and the two config files — every
+(fitness data, FTP, past activities), `plan.json` and the two config files — every
 run re-reads the current state and reasons from scratch.
 
 ## Daily automation
