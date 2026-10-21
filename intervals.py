@@ -1,56 +1,7 @@
 from datetime import datetime, timedelta
 import requests
 from requests.auth import HTTPBasicAuth
-from config import API_KEY, ATHLETE_ID, RAIN_WEATHER_CODES
-
-
-def get_weather_forecast(num_days=16):
-    """Haalt de weersvoorspelling voor de komende dagen op via Open-Meteo, op basis
-    van de stad/land uit het Intervals.icu-profiel. Geeft {datum: indoor_aanbevolen}
-    terug, of een lege dict als dit mislukt."""
-    if not ATHLETE_ID or not API_KEY:
-        return {}
-
-    try:
-        athlete = requests.get(
-            f"https://intervals.icu/api/v1/athlete/{ATHLETE_ID}",
-            auth=HTTPBasicAuth('API_KEY', API_KEY)
-        ).json()
-        city, country = athlete.get("city"), athlete.get("country")
-        if not city:
-            return {}
-
-        geo = requests.get(
-            "https://geocoding-api.open-meteo.com/v1/search",
-            params={"name": city, "country": country, "count": 1}
-        ).json()
-        results = geo.get("results")
-        if not results:
-            return {}
-        lat, lon = results[0]["latitude"], results[0]["longitude"]
-
-        forecast = requests.get(
-            "https://api.open-meteo.com/v1/forecast",
-            params={
-                "latitude": lat, "longitude": lon,
-                "daily": "precipitation_probability_max,weather_code",
-                "timezone": "auto", "forecast_days": num_days,
-            }
-        ).json()
-        daily = forecast.get("daily", {})
-
-        return {
-            date_str: ((precip or 0) >= 60 or code in RAIN_WEATHER_CODES)
-            for date_str, precip, code in zip(
-                daily.get("time", []),
-                daily.get("precipitation_probability_max", []),
-                daily.get("weather_code", []),
-            )
-        }
-
-    except Exception as e:
-        print(f"❌ Er ging iets mis bij het ophalen van het weerbericht: {e}")
-        return {}
+from config import API_KEY, ATHLETE_ID
 
 
 def get_current_fitness():

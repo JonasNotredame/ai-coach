@@ -7,7 +7,7 @@ from config import LLM_MAX_ATTEMPTS, OLLAMA_KEEP_ALIVE, OLLAMA_MODEL, OLLAMA_OPT
 from schedule import tsb_guidance
 
 
-def ask_coach_for_workout(fitness, ftp, power_zones_text, slot, season_phase, planning_context_text, indoor_forced=False, weekday=None):
+def ask_coach_for_workout(fitness, ftp, power_zones_text, slot, season_phase, planning_context_text, weekday=None):
     """Laat Qwen (via lokale Ollama) de invulling van een vastgelegd Slot bepalen."""
     with open(PROFILE_PATH, "r") as f:
         profile = yaml.safe_load(f) or {}
@@ -21,11 +21,6 @@ def ask_coach_for_workout(fitness, ftp, power_zones_text, slot, season_phase, pl
         "Do not mention the weekday in the title."
     )
     power_zones_regel = f"POWER ZONES (FTP {ftp}W):\n{power_zones_text}\n\n" if power_zones_text and slot != "gym" else ""
-    weer_regel = (
-        "\nWEATHER: bad weather expected, this ride is INDOORS on the trainer. Say so in the title "
-        "and do not refer to outdoor riding (climbs, descents, traffic).\n"
-        if indoor_forced and slot != "gym" else ""
-    )
     user_prompt = (
         f"ATHLETE:\n{profile_text}\n\n"
         f"RULES:\n{load_rules(slot, season_phase)}\n"
@@ -33,7 +28,6 @@ def ask_coach_for_workout(fitness, ftp, power_zones_text, slot, season_phase, pl
         f"{planning_context_text}\n"
         f"DAY: {weekday}\n"
         f"SLOT: {slot} ({SLOT_LABELS.get(slot, slot)})\n"
-        f"{weer_regel}\n"
         f"{power_zones_regel}"
         f"FORM: CTL {fitness['ctl']:.1f}, ATL {fitness['atl']:.1f}, TSB {fitness['tsb']:.1f}. "
         f"{tsb_guidance(fitness['tsb'])}\n"

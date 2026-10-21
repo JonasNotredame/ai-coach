@@ -18,10 +18,9 @@ LLM_MAX_ATTEMPTS = 3
 PROFILE_PATH = os.path.join(os.path.dirname(__file__), "profile.yaml")
 RULES_PATH = os.path.join(os.path.dirname(__file__), "rules.md")
 PLAN_PATH = os.path.join(os.path.dirname(__file__), "plan.json")
-PLAN_PNG_PATH = os.path.join(os.path.dirname(__file__), "plan.png")
 
 DUTCH_WEEKDAYS = ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"]
-VALID_WORKOUT_TYPES = {"Ride", "VirtualRide", "Run", "WeightTraining", "Swim"}
+VALID_WORKOUT_TYPES = {"Ride", "WeightTraining"}
 
 # Elk slot in het weekschema vertaalt naar een vast Intervals.icu activiteitstype
 SLOT_TYPE_MAP = {"interval_fiets": "Ride", "duurrit": "Ride", "lange_duurrit": "Ride", "gym": "WeightTraining"}
@@ -32,6 +31,3 @@ SLOT_LABELS = {
     "gym": "Strength training (gym)",
     "rust": "Rest day",
 }
-
-# WMO weather codes die duiden op regen, onweer of sneeuw
-RAIN_WEATHER_CODES = {51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 80, 81, 82, 95, 96, 97, 99}

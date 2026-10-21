@@ -1,9 +1,7 @@
 import json
 import os
 from datetime import datetime
-import textwrap
-from PIL import Image, ImageDraw, ImageFont
-from config import PLAN_PATH, PLAN_PNG_PATH, VALID_WORKOUT_TYPES
+from config import PLAN_PATH, VALID_WORKOUT_TYPES
 
 
 def load_plan():
@@ -56,47 +54,8 @@ def previous_workout(date_str, slot):
     return max(earlier, key=lambda item: item[0])[1] if earlier else None
 
 
-def render_plan_png(plan):
-    """Tekent het toekomstige plan als afbeelding (plan.png), één kaart per dag."""
-    def font(size, bold=False):
-        try:
-            return ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", size, index=1 if bold else 0)
-        except OSError:
-            return ImageFont.load_default()
-
-    f_title, f_body = font(20, True), font(16)
-    colors = {"WeightTraining": "#8e44ad", "VirtualRide": "#2980b9", "Ride": "#27ae60"}
-    width, pad, wrap = 1000, 20, 95
-    cards = []
-    for date_str, w in plan.items():
-        day = datetime.strptime(date_str, "%Y-%m-%d").strftime("%a %d %b")
-        lines = [ln for part in w["workout"].split("\n") for ln in (textwrap.wrap(part, wrap) or [""])]
-        cards.append((f"{day}  -  {w['title']}", lines, colors.get(w["type"], "#7f8c8d")))
-
-    height = pad + sum(46 + 22 * len(c[1]) + 14 for c in cards) + pad
-    img = Image.new("RGB", (width, max(height, 100)), "white")
-    draw = ImageDraw.Draw(img)
-    y = pad
-    for title, lines, color in cards:
-        card_h = 46 + 22 * len(lines)
-        draw.rounded_rectangle([pad, y, width - pad, y + card_h], 10, fill="#f4f6f8", outline="#d5d9de")
-        draw.rectangle([pad, y, pad + 8, y + card_h], fill=color)
-        draw.text((pad + 24, y + 10), title, fill="#222", font=f_title)
-        for i, ln in enumerate(lines):
-            draw.text((pad + 24, y + 42 + 22 * i), ln, fill="#444", font=f_body)
-        y += card_h + 14
-    img.save(PLAN_PNG_PATH)
-    print(f"🖼️ Plan afbeelding opgeslagen: {PLAN_PNG_PATH}")
-
-
-def show_plan(days=28):
-    """Print het opgeslagen plan vanaf vandaag."""
-    today = datetime.now().strftime("%Y-%m-%d")
-    plan = {d: w for d, w in load_plan().items() if d >= today}
-    if not plan:
-        print("ℹ️ Nog geen trainingen gepland. Run `python3 coach.py` om een plan te maken.")
-        return
-    plan = dict(list(plan.items())[:days])
-    for date_str, w in plan.items():
-        print(f"\n📋 {date_str} [{w['type']}] {w['title']}\n{w['workout']}")
-    render_plan_png(plan)
+def show_plan(start, end):
+    """Print de Workouts in plan.json tussen twee datums."""
+    for date_str, w in load_plan().items():
+        if start.strftime("%Y-%m-%d") <= date_str <= end.strftime("%Y-%m-%d"):
+            print(f"\n📋 {date_str} {w['title']}\n{w['workout']}")

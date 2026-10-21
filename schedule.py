@@ -58,7 +58,7 @@ ENDURANCE_MINUTES = {
 }
 
 
-def build_endurance_workout(slot, ftp, previous, indoor):
+def build_endurance_workout(slot, ftp, previous):
     """Bouwt een duurrit-Workout in code: enkel de duur groeit per week (progressive overload)."""
     start, step, cap = ENDURANCE_MINUTES[slot]
     last = previous.get("duration_min") if previous else None
@@ -72,7 +72,7 @@ def build_endurance_workout(slot, ftp, previous, indoor):
         z2, z1 = "56-75% FTP (Z2)", "<55% FTP (Z1)"
 
     label = "Lange duurrit" if slot == "lange_duurrit" else "Duurrit"
-    title = f"{label} {minutes} min Z2" + (" (binnen)" if indoor else "")
+    title = f"{label} {minutes} min Z2"
     steps = f"{main}min @ {z2}, constant tempo\n10min uitfietsen @ {z1}"
     return title, steps, minutes
 
