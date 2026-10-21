@@ -1,6 +1,7 @@
 import argparse
 import json
 import os
+import re
 from datetime import datetime, timedelta
 import requests
 import textwrap
@@ -19,7 +20,11 @@ API_KEY = os.getenv("INTERVALS_API_KEY")
 ATHLETE_ID = RAW_ATHLETE_ID.strip() if RAW_ATHLETE_ID else None
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/chat")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5-coder:32b")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:14b")
+OLLAMA_OPTIONS = {"temperature": 0.3, "num_ctx": 4096}
+OLLAMA_KEEP_ALIVE = "30m"
+OLLAMA_TIMEOUT = 300
+LLM_MAX_ATTEMPTS = 3
 PROFILE_PATH = os.path.join(os.path.dirname(__file__), "profile.yaml")
 RULES_PATH = os.path.join(os.path.dirname(__file__), "rules.md")
 PLAN_PATH = os.path.join(os.path.dirname(__file__), "plan.json")
@@ -402,31 +407,73 @@ def ask_coach_for_workout(fitness, ftp, power_zones_text, slot, season_phase, pl
 
     print(f"🤖 Coach ({OLLAMA_MODEL}) wordt geraadpleegd...")
 
-    try:
-        response = requests.post(
-            OLLAMA_URL,
-            json={
-                "model": OLLAMA_MODEL,
-                "messages": [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt},
-                ],
-                "stream": False,
-                "format": "json",
-            },
-        )
-
-        if response.status_code != 200:
-            print(f"❌ Coach-fout (Status {response.status_code}): {response.text}")
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": user_prompt},
+    ]
+    for attempt in range(1, LLM_MAX_ATTEMPTS + 1):
+        content = chat_with_ollama(messages, json_mode=True)
+        if content is None:
             return None
+        problem = None
+        try:
+            workout = json.loads(content)
+            title = str(workout["title"]).strip()
+            steps = workout["workout"]
+            if isinstance(steps, list):
+                steps = "\n".join(str(step) for step in steps)
+            steps = str(steps).strip()
+            problem = validate_workout(slot, steps, ftp)
+            if not problem:
+                return title, steps
+        except (json.JSONDecodeError, KeyError, TypeError) as e:
+            problem = f"The reply was not valid JSON with 'title' and 'workout' ({e})."
+        print(f"⚠️ Poging {attempt}/{LLM_MAX_ATTEMPTS} afgekeurd: {problem}")
+        messages += [
+            {"role": "assistant", "content": content},
+            {"role": "user", "content": f"Rejected: {problem} Reply again with corrected JSON only."},
+        ]
 
-        content = response.json()["message"]["content"]
-        workout = json.loads(content)
-        return workout["title"], workout["workout"]
+    print("❌ Coach gaf geen geldige training na meerdere pogingen.")
+    return None
 
+
+def chat_with_ollama(messages, json_mode=False):
+    """Eén chat-aanroep naar Ollama. Geeft de tekst terug, of None bij een fout."""
+    payload = {
+        "model": OLLAMA_MODEL,
+        "messages": messages,
+        "stream": False,
+        "options": OLLAMA_OPTIONS,
+        "keep_alive": OLLAMA_KEEP_ALIVE,
+    }
+    if json_mode:
+        payload["format"] = "json"
+    try:
+        response = requests.post(OLLAMA_URL, json=payload, timeout=OLLAMA_TIMEOUT)
+        if response.status_code != 200:
+            print(f"❌ Ollama-fout (Status {response.status_code}): {response.text}")
+            return None
+        return response.json()["message"]["content"]
     except Exception as e:
-        print(f"❌ Er ging iets mis bij het raadplegen van de coach: {e}")
+        print(f"❌ Er ging iets mis bij het raadplegen van Ollama: {e}")
         return None
+
+
+def validate_workout(slot, steps, ftp):
+    """Controleert de Workout in code. Geeft een foutmelding terug, of None als het klopt."""
+    if not steps:
+        return "The 'workout' field is empty."
+    if slot == "gym":
+        if not re.search(r"\d+\s*x\s*\d+", steps, re.IGNORECASE):
+            return "A gym workout must list exercises with sets x reps (e.g. 4x8 Squat)."
+        return None
+    watts = [int(w) for w in re.findall(r"(\d{2,4})\s*W\b", steps)]
+    if not watts:
+        return "A cycling workout must contain concrete power targets in watts (e.g. 225W)."
+    if ftp and max(watts) > ftp * 1.6:
+        return f"A power target exceeds 160% of FTP ({ftp}W); use realistic watts."
+    return None
 
 
 def build_planning_context(profile, week_number, slot):
