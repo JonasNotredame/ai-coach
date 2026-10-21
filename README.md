@@ -19,7 +19,7 @@ Intervals.icu is **read-only** — nothing is ever written back to it.
 - Python 3
 - [Ollama](https://ollama.com) running locally with a Qwen model pulled, e.g.:
   ```bash
-  ollama pull qwen2.5:14b
+  ollama pull qwen2.5-coder:32b
   ```
 - An [Intervals.icu](https://intervals.icu) account and API key (Settings → Developer)
 
@@ -42,7 +42,7 @@ Optional overrides (defaults shown):
 
 ```
 OLLAMA_URL=http://localhost:11434/api/chat
-OLLAMA_MODEL=qwen2.5:14b
+OLLAMA_MODEL=qwen2.5-coder:32b
 ```
 
 ## Configuration
@@ -64,47 +64,39 @@ OLLAMA_MODEL=qwen2.5:14b
 
 ## Usage
 
-Run manually whenever you want a plan for tomorrow:
+The coach does two things.
+
+**1. Report on your latest training** (plans nothing):
 
 ```bash
-source venv/bin/activate
-python3 coach.py
+venv/bin/python coach.py --report
 ```
+
+**2. Plan a period of your choice.** With no options it plans the next 28 days (this is
+what the daily job runs):
+
+```bash
+venv/bin/python coach.py                                  # next 28 days
+venv/bin/python coach.py --days 7                         # next 7 days
+venv/bin/python coach.py --from 2026-11-02 --to 2026-11-15
+venv/bin/python coach.py --days 14 --replan               # also redo days already planned
+venv/bin/python coach.py --show                           # show the saved plan (+ plan.png)
+```
+
+Days already in `plan.json` are left alone unless you pass `--replan`; tomorrow is always
+refreshed with the latest fitness and weather. `--indoor` / `--outdoor` force tomorrow's
+ride indoors/outdoors.
 
 Code layout: `coach.py` (CLI), `schedule.py` (Slots, Slot override, endurance rides),
-`llm.py` (Ollama calls, validation), `intervals.py` (Intervals.icu API), `plan.py`
-(`plan.json` + `plan.png`), `config.py`. Vocabulary: see [GLOSSARY.md](GLOSSARY.md).
+`llm.py` (Ollama calls, report, validation), `intervals.py` (Intervals.icu API),
+`plan.py` (`plan.json` + `plan.png`), `config.py`. Vocabulary: see [GLOSSARY.md](GLOSSARY.md).
 
-This will:
-
-1. Fetch your current CTL/ATL/TSB and FTP
-2. Refresh **tomorrow's** workout with the latest fitness/weather (and `--analyze`
-   feedback, if used) — this always runs, since tomorrow is what actually benefits
-   from being up to date
-3. Fill in any **empty days further out** in the rolling 4-week window — normally just
-   the single new day that falls at the 4-week mark, so a normal run is only 1-2 LLM
-   calls, not a full rebuild. Rest days and days already in `plan.json` are left alone.
-4. For each day planned, resolve the fixed slot from `weekschema` (rest / gym /
-   interval / long ride), check the weather forecast (an outdoor slot becomes an
-   indoor trainer session (`VirtualRide`) if rain/storm is forecast, or if you pass
-   `--indoor` for tomorrow), and ask the coach for the concrete content (exact wattage
-   from your FTP, or sets/reps for gym) before saving it to `plan.json`. Only
-   `interval_fiets` and `gym` Slots call the LLM; `duurrit`/`lange_duurrit` are built
-   in code with a duration that grows weekly, and the output is validated (retried up
-   to 3 times). If TSB is too low the Slot is downgraded first (< -10: intervals become
-   an easy ride, < -20: rest).
-
-Show the saved plan (also regenerates `plan.png`) without planning anything:
-
-```bash
-python3 coach.py --show
-```
-
-Force an indoor/trainer session for tomorrow regardless of the forecast:
-
-```bash
-python3 coach.py --indoor
-```
+For each day planned, the Slot is resolved from `weekschema`, the weather forecast can
+turn an outdoor ride into an indoor `VirtualRide`, and the concrete Workout is saved to
+`plan.json`. Only `interval_fiets` and `gym` Slots call the LLM; `duurrit` and
+`lange_duurrit` are built in code with a duration that grows weekly, and LLM output is
+validated (retried up to 3 times). If TSB is too low the Slot is downgraded first
+(< -10: intervals become an easy ride, < -20: rest).
 
 ## Season planning
 
@@ -122,14 +114,10 @@ only tomorrow and tops up the far edge of the window — it does not wipe and re
 already-planned days, so good future plans aren't needlessly redone just because you
 trained today. To force a day to be re-planned, delete its entry from `plan.json`.
 
-### After finishing a training
+### Report on a finished training
 
-Run with `--analyze` right after a session to summarise it (rule-based, no LLM, from
-load/RPE/feel) and use that feedback when planning tomorrow:
-
-```bash
-python3 coach.py --analyze
-```
+`--report` has Qwen write a short Dutch report on your latest activity (how it went, what
+it means for your form, one recommendation).
 
 > **Data source matters.** Activities synced via **Strava** expose almost no data
 > through the Intervals.icu API (no power/HR/RPE/load — just a timestamp), no matter

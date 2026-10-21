@@ -10,7 +10,7 @@ API_KEY = os.getenv("INTERVALS_API_KEY")
 ATHLETE_ID = RAW_ATHLETE_ID.strip() if RAW_ATHLETE_ID else None
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/chat")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:14b")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5-coder:32b")
 OLLAMA_OPTIONS = {"temperature": 0.3, "num_ctx": 4096}
 OLLAMA_KEEP_ALIVE = "30m"
 OLLAMA_TIMEOUT = 300

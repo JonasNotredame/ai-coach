@@ -7,7 +7,7 @@ from config import LLM_MAX_ATTEMPTS, OLLAMA_KEEP_ALIVE, OLLAMA_MODEL, OLLAMA_OPT
 from schedule import tsb_guidance
 
 
-def ask_coach_for_workout(fitness, ftp, power_zones_text, slot, season_phase, planning_context_text, last_training_feedback=None, indoor_forced=False, weekday=None):
+def ask_coach_for_workout(fitness, ftp, power_zones_text, slot, season_phase, planning_context_text, indoor_forced=False, weekday=None):
     """Laat Qwen (via lokale Ollama) de invulling van een vastgelegd Slot bepalen."""
     with open(PROFILE_PATH, "r") as f:
         profile = yaml.safe_load(f) or {}
@@ -21,7 +21,6 @@ def ask_coach_for_workout(fitness, ftp, power_zones_text, slot, season_phase, pl
         "Do not mention the weekday in the title."
     )
     power_zones_regel = f"POWER ZONES (FTP {ftp}W):\n{power_zones_text}\n\n" if power_zones_text and slot != "gym" else ""
-    feedback_regel = f"\nFEEDBACK ON LAST ACTIVITY:\n{last_training_feedback}\n" if last_training_feedback else ""
     weer_regel = (
         "\nWEATHER: bad weather expected, this ride is INDOORS on the trainer. Say so in the title "
         "and do not refer to outdoor riding (climbs, descents, traffic).\n"
@@ -38,7 +37,6 @@ def ask_coach_for_workout(fitness, ftp, power_zones_text, slot, season_phase, pl
         f"{power_zones_regel}"
         f"FORM: CTL {fitness['ctl']:.1f}, ATL {fitness['atl']:.1f}, TSB {fitness['tsb']:.1f}. "
         f"{tsb_guidance(fitness['tsb'])}\n"
-        f"{feedback_regel}\n"
         "Write the Workout for this Slot."
     )
 
@@ -138,3 +136,30 @@ def load_rules(slot, season_phase):
     wanted = {"General", f"Phase: {season_phase}",
               "Specificity: gym" if slot == "gym" else "Specificity: cycling"}
     return "\n".join("## " + sec.strip() + "\n" for sec in sections if sec.split("\n", 1)[0].strip() in wanted)
+
+
+REPORT_FIELDS = (
+    "name", "type", "start_date_local", "moving_time", "distance", "icu_training_load",
+    "icu_intensity", "average_watts", "icu_weighted_avg_watts", "icu_ftp", "average_heartrate",
+    "max_heartrate", "icu_rpe", "feel", "perceived_exertion", "source",
+)
+
+
+def report_on_activity(activity, fitness):
+    """Laat Qwen een kort rapport schrijven over de laatst voltooide activiteit."""
+    data = {k: activity[k] for k in REPORT_FIELDS if activity.get(k) is not None}
+    messages = [
+        {"role": "system", "content": (
+            "You are an experienced cycling and strength coach. Write a short report in Dutch "
+            "(max 150 words) with three parts: 1) how the session went, 2) what it means for "
+            "the athlete's form, 3) one concrete recommendation for the next sessions. Use only "
+            "the data given; if data is missing (e.g. Strava sync), say so instead of guessing."
+        )},
+        {"role": "user", "content": (
+            f"LAST ACTIVITY:\n{json.dumps(data, indent=2)}\n\n"
+            f"FORM: CTL {fitness['ctl']:.1f}, ATL {fitness['atl']:.1f}, TSB {fitness['tsb']:.1f}"
+        )},
+    ]
+    print(f"🔍 Laatste training wordt geanalyseerd ({OLLAMA_MODEL})...")
+    content = chat_with_ollama(messages)
+    return content.strip() if content else None

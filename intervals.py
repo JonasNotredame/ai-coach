@@ -165,23 +165,3 @@ def get_last_activity():
     except Exception as e:
         print(f"❌ Er ging iets mis bij het ophalen van activiteiten: {e}")
         return None
-
-
-def analyze_last_activity(activity):
-    """Vat de laatst voltooide activiteit samen met vaste regels (geen LLM), als feedback
-    voor de volgende planning."""
-    parts = [f"Last activity: {activity.get('name', 'unknown')}"]
-    if activity.get("moving_time"):
-        parts.append(f"{round(activity['moving_time'] / 60)} min")
-    if activity.get("icu_training_load") is not None:
-        parts.append(f"load {activity['icu_training_load']}")
-    summary = ", ".join(parts) + "."
-
-    rpe, feel = activity.get("icu_rpe"), activity.get("feel")
-    if (rpe is not None and rpe >= 8) or (feel is not None and feel >= 4):
-        summary += " It felt hard: prefer a conservative next Workout."
-    elif (rpe is not None and rpe <= 4) or (feel is not None and feel <= 2):
-        summary += " It felt easy: progression can continue as planned."
-    else:
-        summary += " No effort feedback available: progress as planned."
-    return summary
