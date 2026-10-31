@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""Read-only, allowlisted Intervals.icu data. No coaching calculations."""
+import argparse
+import math
+from datetime import datetime, timedelta
+
+import requests
+from requests.auth import HTTPBasicAuth
+
+from config import DataError, credentials, local_today, parse_date, run_cli, utc_now
+from storage import read_json
+
+ACTIVITY_FIELDS = (
+    "id", "start_date_local", "start_date", "type", "moving_time", "elapsed_time",
+    "distance", "total_elevation_gain", "icu_training_load", "icu_ftp",
+    "icu_average_watts", "icu_weighted_avg_watts", "average_heartrate",
+    "max_heartrate", "icu_intensity", "icu_efficiency_factor", "source",
+)
+WELLNESS_FIELDS = (
+    "id", "updated", "ctl", "atl", "rampRate", "ctlLoad", "atlLoad",
+    "sleepSecs", "sleepScore", "sleepQuality", "soreness", "fatigue",
+    "stress", "mood", "motivation", "injury", "restingHR", "hrv", "hrvSDNN",
+)
+POWER_FIELDS = ("types", "ftp", "indoor_ftp", "power_zones", "power_zone_names")
+DETAIL_FIELDS = ACTIVITY_FIELDS + ("icu_power_zones", "icu_hr_zones", "icu_zone_times")
+
+
+def require_consent():
+    consent, _ = read_json("consent.json", {})
+    if not isinstance(consent, dict) or consent.get("scope") != "training-wellness-to-serving-ai" or not consent.get("acknowledged_at"):
+        raise DataError("Acknowledge training/wellness sharing with the serving AI during onboarding first.")
+
+
+def scalar(value):
+    return value is None or isinstance(value, (str, bool, int)) or (
+        isinstance(value, float) and math.isfinite(value)
+    )
+
+
+def project(data, fields, arrays=()):
+    if not isinstance(data, dict):
+        raise DataError("Unexpected Intervals response shape.")
+    output = {}
+    for field in fields:
+        if field not in data:
+            continue
+        value = data[field]
+        if scalar(value):
+            output[field] = value
+        elif field in arrays and isinstance(value, list) and all(scalar(v) for v in value):
+            output[field] = value
+        else:
+            raise DataError("Unexpected Intervals field shape.")
+    return {"data": output, "missing_fields": [f for f in fields if f not in data]}
+
+
+class Client:
+    def __init__(self):
+        require_consent()
+        self.athlete, self.key = credentials()
+
+    def get(self, path, params=None):
+        try:
+            response = requests.get(
+                f"https://intervals.icu/api/v1{path}", params=params,
+                auth=HTTPBasicAuth("API_KEY", self.key), timeout=30,
+                allow_redirects=False,
+            )
+        except requests.RequestException:
+            raise DataError("Intervals network request failed; no evidence was returned.") from None
+        if response.status_code != 200:
+            raise DataError(f"Intervals request failed (HTTP {response.status_code}); no evidence was returned.")
+        try:
+            return response.json()
+        except ValueError:
+            raise DataError("Intervals returned invalid JSON.") from None
+
+    def activities(self, oldest, newest):
+        start, end = parse_date(oldest), parse_date(newest)
+        if start > end:
+            raise DataError("Activity start must not be after its end.")
+        # Date-only newest semantics are not specified by this endpoint.
+        # Request through next midnight and filter locally to inclusive days.
+        exclusive_end = end + timedelta(days=1)
+        values = self.get(f"/athlete/{self.athlete}/activities", {
+            "oldest": f"{oldest}T00:00:00", "newest": f"{exclusive_end.isoformat()}T00:00:00",
+            "fields": ",".join(ACTIVITY_FIELDS),
+        })
+        if not isinstance(values, list):
+            raise DataError("Unexpected activity-list response.")
+        result = [project(v, ACTIVITY_FIELDS) for v in values]
+        bounded = []
+        for record in result:
+            stamp = record["data"].get("start_date_local")
+            if stamp is not None:
+                try:
+                    day = datetime.fromisoformat(stamp).date()
+                except (ValueError, TypeError):
+                    raise DataError("Invalid local activity timestamp.") from None
+                if not start <= day <= end:
+                    continue
+            bounded.append(record)
+        result = bounded
+        result.sort(key=lambda v: v["data"].get("start_date_local") or "", reverse=True)
+        return {"status": "ok" if result else "empty", "oldest": oldest, "newest": newest,
+                "records": result, "server_omits_null_fields": True}
+
+    def wellness(self, oldest, newest):
+        values = self.get(f"/athlete/{self.athlete}/wellness", {
+            "oldest": oldest, "newest": newest, "fields": ",".join(WELLNESS_FIELDS),
+        })
+        if not isinstance(values, list):
+            raise DataError("Unexpected wellness-list response.")
+        result = [project(v, WELLNESS_FIELDS) for v in values]
+        result.sort(key=lambda v: v["data"].get("id") or "", reverse=True)
+        return {"status": "ok" if result else "empty", "oldest": oldest, "newest": newest,
+                "records": result, "server_omits_null_fields": True}
+
+    def power_profile(self):
+        data = self.get(f"/athlete/{self.athlete}")
+        if not isinstance(data, dict):
+            raise DataError("Unexpected athlete response.")
+        settings = data.get("sportSettings")
+        if settings is None:
+            return {"status": "missing", "settings": [], "missing_fields": ["sportSettings"]}
+        if not isinstance(settings, list):
+            raise DataError("Unexpected sport settings response.")
+        result = []
+        cycling = {"Ride", "VirtualRide", "GravelRide", "MountainBikeRide", "Cyclocross", "TrackRide"}
+        for item in settings:
+            if not isinstance(item, dict):
+                raise DataError("Unexpected sport settings entry.")
+            types = item.get("types")
+            if types is not None and not isinstance(types, list):
+                raise DataError("Unexpected sport types.")
+            if types and any(t in cycling for t in types):
+                result.append(project(item, POWER_FIELDS, ("types", "power_zones", "power_zone_names")))
+        return {"status": "ok" if result else "missing", "settings": result,
+                "power_zones_semantics": "Standard zones: cumulative upper bounds as percent of FTP; custom zones are not included."}
+
+    def activity(self, identifier):
+        if not identifier or not all(c.isalnum() or c in "_-" for c in identifier):
+            raise DataError("Invalid activity identifier.")
+        data = self.get(f"/activity/{identifier}", {"intervals": "false"})
+        base = project(data, ACTIVITY_FIELDS)
+        for field in ("icu_power_zones", "icu_hr_zones"):
+            extra = project(data, (field,), (field,))
+            base["data"].update(extra["data"])
+            base["missing_fields"].extend(extra["missing_fields"])
+        if "icu_zone_times" in data:
+            times = data["icu_zone_times"]
+            if times is None:
+                base["data"]["icu_zone_times"] = None
+            elif isinstance(times, list):
+                base["data"]["icu_zone_times"] = [
+                    project(t, ("id", "secs")) for t in times
+                ]
+            else:
+                raise DataError("Unexpected zone-time response.")
+        else:
+            base["missing_fields"].append("icu_zone_times")
+        return {"status": "ok", "record": base}
+
+
+def window(days, end=None, maximum=84):
+    if days < 1 or days > maximum:
+        raise DataError(f"History window must be 1-{maximum} days; use bounded older windows when relevant.")
+    newest = parse_date(end) if end else local_today()
+    return (newest - timedelta(days=days - 1)).isoformat(), newest.isoformat()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    for name in ("activities", "wellness"):
+        command = sub.add_parser(name)
+        command.add_argument("--days", type=int, default=3)
+        command.add_argument("--end", help="Inclusive local YYYY-MM-DD; otherwise profile timezone.")
+    sub.add_parser("power-profile")
+    detail = sub.add_parser("activity")
+    detail.add_argument("id")
+    args = parser.parse_args()
+    client = Client()
+    if args.command in ("activities", "wellness"):
+        oldest, newest = window(args.days, args.end)
+        result = getattr(client, args.command)(oldest, newest)
+    elif args.command == "activity":
+        result = client.activity(args.id)
+    else:
+        result = client.power_profile()
+    return {"fetched_at": utc_now(), "source": "Intervals.icu", **result}
+
+
+if __name__ == "__main__":
+    run_cli(main)

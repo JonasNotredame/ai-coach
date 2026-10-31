@@ -1,7 +1,14 @@
 .aider*
 .env
+profile.yaml
 plan.json
 plan.png
 venv/
+.venv/
+*.pyc
+.ai-coach/
+private/
+*.tmp
 __pycache__/
 *.log
+.DS_Store

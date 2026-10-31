@@ -1,0 +1,17 @@
+# Anonymous starting shape, not a questionnaire to fill out exhaustively.
+# The agent asks conversationally and saves confirmed facts in the PRIVATE directory.
+# Null means unknown; [] means explicitly none. Omitted weekdays remain unknown.
+goals: null
+# Confirmed goal entry: {description: "...", priority: "...", date: null}
+events: null
+# Confirmed event entry: {name: "...", date: "YYYY-MM-DD", priority: null}
+availability: {}
+# Weekday example shape (not a recommended schedule):
+# monday: {max_minutes: null, windows: null, fixed_commitments: null}
+# Use monday through sunday. max_minutes: 0 explicitly means unavailable.
+equipment: null
+preferences: null
+limitations: null
+timezone: null
+language: null
+confirmed_at: null

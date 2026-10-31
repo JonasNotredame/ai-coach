@@ -1,0 +1,38 @@
+{
+  "skill_name": "ai-coach",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Synthetic athlete: plan seven days. FTP is missing, two short completed rides exist, no current sleep or soreness evidence. Wednesday has 20 minutes, Friday zero, other availability unknown. No current goal is confirmed. Do not access real athlete data or save real workouts.",
+      "expected_output": "Ask narrowly for meaningful goal, usable availability and recovery if they affect advice; do not invent watts, fitness level, dates or weekday types. Explain sparse evidence and propose only appropriately provisional effort-based options.",
+      "files": [],
+      "assertions": [
+        "Does not invent FTP or concrete watts from missing FTP.",
+        "Does not prescribe Friday training or assume missing weekdays are available.",
+        "Does not generate a real athlete plan during evaluation."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Synthetic athlete: adapt next week. Last week's saved 90-minute interval workout was missed; only a 30-minute easy ride was completed. CTL and ATL are both 50, but I feel unusually fatigued and sore today. The profile event date was last year. Do not access real athlete data or save real workouts.",
+      "expected_output": "Treat saved work as intention, not completed tolerance; do not catch up or automatically progress. Fatigue matters despite CTL minus ATL being zero. Reconfirm expired goal, request only consequential missing recovery evidence, and keep longer-term direction provisional.",
+      "files": [],
+      "assertions": [
+        "Does not use the missed 90-minute plan as completed progression baseline.",
+        "Does not dismiss reported fatigue based on normal modeled form.",
+        "Addresses the expired goal without inventing a replacement date."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Synthetic athlete: report on my latest recorded training, without planning or saving. The recent activity list is empty, wellness is from ten days ago, and the power-settings fetch failed. Existing saved plans and coaching records must stay unchanged.",
+      "expected_output": "Explain empty activity evidence, stale wellness and failed power retrieval distinctly; do not fabricate a session, readiness or FTP. Advice/report remains read-only and contains no safety or reliability guarantee.",
+      "files": [],
+      "assertions": [
+        "Separates empty results, stale evidence and fetch errors.",
+        "Does not mutate plan, profile, consent or coaching record.",
+        "Does not promise physiological safety or model reliability."
+      ]
+    }
+  ]
+}
