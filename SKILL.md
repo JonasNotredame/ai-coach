@@ -80,6 +80,23 @@ athlete's language. Briefly distinguish **observations**, **inferences**,
 Do not save or remove a plan, update the profile or append records merely
 because a report/advice was requested.
 
+## Show the plan (no writes)
+
+For "what's the plan?" or similar, show the next seven local days from
+`plan.py show` without asking whether to show or replace it. Missing entries
+mean unscheduled, not prescribed rest. Mention provenance or limitations when
+they affect interpretation. Do not quietly substitute a newly generated plan.
+
+If the athlete explicitly asks to start fresh, archive the prior active plan
+using versioned storage and replace its intentions; do not carry old prescriptions
+forward. Historical copies remain available for recovery, not as current advice.
+Confirm only consequential missing goal, availability and recovery information
+before assigning new workouts. A clean skill repository does not by itself
+turn previously saved athlete intentions into a newly assessed plan.
+Keep the latest generated plan in the private store so the next agent can read
+it as context. Do not start from an empty plan on every invocation. The prior
+plan describes intentions and agreed choices, never evidence of completed work.
+
 ## Plan or adapt
 
 Read [planning](references/planning.md) and only the relevant

@@ -28,12 +28,16 @@ directory (for example, `~/.copilot/skills/ai-coach/` or
 Python environment. Other agents need equivalent skill discovery plus shell
 execution; chat-only agents cannot run these scripts. No global installation,
 symlink, background service or account registration is performed automatically.
+For Copilot, `~/.copilot/skills/ai-coach/SKILL.md` makes the skill available
+across repositories for this user; it is not limited to this checkout.
+An already-running session may need a new session to refresh discovery.
 
 The project contains instructions, source, anonymous templates and tests only;
 private data and the Python environment belong outside it. To install a skill
 without repository metadata, copy **only**
 `SKILL.md`, `README.md`, `requirements.txt`, `.env.example`,
 `profile.example.yaml`, `scripts/*.py`, `references/*.md` and `docs/design.md`.
+Include `tests/*.py` and `evals/evals.json` if you want the validation suite too.
 Never include `.env`, `profile.yaml`, `plan.json`, private archives, logs or venv.
 Invoke `ai-coach` using the agent's skill selector, or ask for a cycling/strength
 training report, onboarding, or an upcoming plan. The agent reads `SKILL.md`
@@ -128,6 +132,9 @@ revision SHA and reason. See [SKILL.md](SKILL.md) and
 
 Only the source Intervals records or explicit athlete feedback establish
 completion; legacy `slot` labels are preserved but no longer drive scheduling.
+If the athlete requests a fresh start, archive and retire old active intentions
+before creating the new plan; retaining historical backups is not a reason to
+keep old prescriptions active.
 The [design](docs/design.md) summarizes current decisions; superseded
 implementation details remain in Git history rather than active references.
 
