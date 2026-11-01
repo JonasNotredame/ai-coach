@@ -4,6 +4,49 @@ An agent skill for cycling and strength coaching using your actual training.
 Your calling AI agent reasons; the Python scripts retrieve data, preserve local
 plans and check structure. No script calls a local or hosted model.
 
+## Install, set up once, then coach
+
+1. **Install the skill.** Obtain a fresh, owner-approved `ai-coach.zip` and
+   extract its `ai-coach/` folder into one supported agent's skill directory:
+   `~/.copilot/skills/ai-coach/` for Copilot CLI, or
+   `~/.claude/skills/ai-coach/` for Claude Code. Keep the whole folder, not just
+   `SKILL.md`: its scripts and references are required. Do not overwrite an
+   existing installation.
+2. **Start the setup conversation.** Open your agent and send:
+
+   > Use ai-coach and set it up for me. Check what is already configured,
+   > guide me through private credentials and sharing consent, ask the relevant
+   > onboarding questions, and ask whether I want gym or watch integration.
+   > Ask whether to remember useful context for future sessions. Do not create
+   > a training plan yet.
+
+   The agent follows [the setup procedure](references/onboarding.md), helps
+   install the private Python runtime with permission, and guides you to enter
+   your own Intervals credentials locally, never in chat. It asks about goals,
+   availability, equipment, limitations, timezone and language rather than
+   requiring a completed profile template.
+3. **Use your coach.** Once the basic setup is verified, ask for a report,
+   your saved plan, or a new weekly plan. Gym/watch connections are optional;
+   their setup includes phone actions the agent cannot perform for you.
+
+You need **Python 3.10+ on macOS/Linux** and a shell-capable agent. This is not
+a chat-only service or a Play Store app. The repository is currently private;
+new users need an owner-provided clean package or authorized access.
+No plugin marketplace or `npx skills` installation path is verified for this
+repository; the folder installation above is the documented route.
+
+The skill is shared; personal context is not. Each athlete gets their own
+private `~/.ai-coach/` directory (or explicitly selected `AI_COACH_DATA_DIR`).
+With permission, onboarding and later conversations populate a profile and
+compact dated record there. Future agents read those files; they do not need
+this chat. Context is curated, not an unlimited transcript, and GitHub is not
+a backup of personal data.
+
+This install -> setup conversation -> use structure is informed by
+[Matt Pocock's installation guide](https://github.com/mattpocock/skills#installation-30-second-setup).
+ai-coach uses its own instructions and private storage, not his plugin or
+`/setup-matt-pocock-skills` command.
+
 | Capability | Source | Permission |
 |---|---|---|
 | Cycling, wellness, FTP and power zones | Intervals.icu | Read-only |

@@ -12,6 +12,18 @@ training. Structural validity does **not** establish physiological safety.
 Follow [onboarding](references/onboarding.md) for a new or legacy profile.
 For setup/discovery see [README](README.md).
 
+## First use or a setup request
+
+For "set up ai-coach", "help me get started", or missing private configuration,
+follow [the setup procedure](references/onboarding.md#first-use-setup-procedure).
+Inspect existing configuration without exposing credentials; reuse it rather
+than restarting onboarding or overwriting files. Guide the private runtime and
+local credential steps, obtain sharing consent, then ask consequential profile
+questions and whether gym/watch integration and relevant-context persistence
+are wanted. Explain what is ready versus what needs a phone action or permission.
+Do not generate a plan, install global tools, deploy services or change another
+agent's installation merely because setup was requested.
+
 ## Boundaries
 
 - Intervals.icu is authoritative for completed activities, recorded wellness,

@@ -5,6 +5,51 @@ use the [single Health Connect bridge guide](../docs/watch-data.md) if detailed
 watch evidence is wanted. Pairing and phone permissions are separate from
 Intervals credentials and never enable Intervals wellness writes.
 
+## First-use setup procedure
+
+Use this for a setup request or an unconfigured athlete. This is one guided
+conversation, not a new skill or a required slash command.
+
+1. Confirm a supported shell-capable agent, macOS/Linux and Python 3.10+.
+   Run from the installed skill folder. Resolve the explicitly configured
+   `AI_COACH_DATA_DIR`, defaulting to `~/.ai-coach/`. Check for an existing
+   runtime and private files; reuse them. If the directory belongs to a
+   different athlete, ask for a separate location instead of repurposing it.
+2. If needed, guide the [private runtime installation](../README.md#2-install-the-private-python-runtime).
+   Obtain permission before creating a runtime or installing dependencies.
+   No global installations, symlinks or server deployment are implied.
+   Do not treat missing tooling as a completed setup.
+3. Use `private.py show` to inspect allowlisted profile/record and consent.
+   Check only whether credential configuration exists, never output its
+   contents. Guide the athlete to copy the anonymous template when absent
+   and edit credentials in their own local terminal/editor. Existing files
+   are not overwritten; secrets do not go in chat or command arguments.
+4. Explain serving-AI sharing and record the athlete's explicit acknowledgment
+   using the current consent revision. Before consent, do not retrieve health
+   data. Ask the consequential onboarding questions below, preserving unknown
+   facts and confirming imported candidates. Save confirmed answers privately
+   using the versioned profile workflow, not in the shared skill.
+5. Ask once whether relevant confirmed facts/preferences/decisions and dated
+   feedback should be remembered for future agents. Record the choice as a
+   compact private decision. Existing recorded choices need not be asked again.
+   Permission to remember is not permission to edit a routine or upload data.
+6. Ask which optional integrations are wanted. Use
+   [OpenGym setup](../docs/opengym-setup.md) for gym logs and
+   [watch setup](../docs/watch-data.md) for Health Connect.
+   Explain each separate permission and phone action. Only deploy or change
+   services with approval; partial optional setup does not block basic coaching.
+7. After sharing consent, verify a bounded combined report snapshot with
+   `context.py --purpose report --no-sync`. Distinguish errors, empty histories
+   and unconfigured optional sources. Summarize basic readiness, enabled
+   connections and outstanding actions. A connection check is not a plan or
+   proof of complete watch coverage. Do not create real workouts to test setup.
+
+On later sessions, read the existing profile/record and refresh only relevant
+evidence; do not repeat the whole interview. A new machine needs its own runtime,
+credential handling and secure transfer of any desired private context.
+
+## Sharing consent and athlete interview
+
 Before retrieving training/wellness, explain that relevant data will be provided
 to the serving AI, which may be hosted. Credentials and unrelated account fields
 are excluded. Ask for explicit acknowledgment once; do not imply gitignore means
