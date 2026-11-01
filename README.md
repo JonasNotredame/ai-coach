@@ -35,6 +35,13 @@ new users need an owner-provided clean package or authorized access.
 No plugin marketplace or `npx skills` installation path is verified for this
 repository; the folder installation above is the documented route.
 
+**No paid Copilot or Claude subscription?** See the optional
+[OpenCode + OpenRouter setup](docs/opencode-openrouter.md). OpenCode supplies
+the local agent/tools; OpenRouter supplies the selected model. Some models have
+free routes with limits; others are pay-as-you-go. This path is based on official
+documentation, not yet end-to-end verified with ai-coach. Health data passes
+through OpenRouter and the selected model provider, so review privacy before use.
+
 The skill is shared; personal context is not. Each athlete gets their own
 private `~/.ai-coach/` directory (or explicitly selected `AI_COACH_DATA_DIR`).
 With permission, onboarding and later conversations populate a profile and

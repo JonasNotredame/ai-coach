@@ -13,6 +13,7 @@ FILES = (
     "README.md", "SKILL.md", "CONTRIBUTING.md", "requirements.txt", ".dockerignore",
     ".env.example", "profile.example.yaml",
     "docs/design.md", "docs/migration.md", "docs/opengym-setup.md", "docs/watch-data.md",
+    "docs/opencode-openrouter.md",
     "evals/evals.json",
     "examples/opengym/compose.yaml", "examples/opengym/tailscale.yaml",
     "examples/opengym/opengym.env.example",
