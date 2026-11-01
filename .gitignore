@@ -12,3 +12,14 @@ private/
 __pycache__/
 *.log
 .DS_Store
+dist/
+examples/opengym/data/
+examples/opengym/tailscale-state/
+examples/opengym/opengym.env
+android/**/.gradle/
+android/**/build/
+android/**/local.properties
+*.apk
+*.keystore
+*.jks
+android/**/signing.properties

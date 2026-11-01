@@ -1,5 +1,10 @@
 # Conversational onboarding and private persistence
 
+Watch data is optional. After the core private setup and sharing acknowledgment,
+use the [single Health Connect bridge guide](../docs/watch-data.md) if detailed
+watch evidence is wanted. Pairing and phone permissions are separate from
+Intervals credentials and never enable Intervals wellness writes.
+
 Before retrieving training/wellness, explain that relevant data will be provided
 to the serving AI, which may be hosted. Credentials and unrelated account fields
 are excluded. Ask for explicit acknowledgment once; do not imply gitignore means
@@ -56,6 +61,16 @@ expiry; do not persist a fleeting recovery check as a permanent constraint.
 Symptoms without an expiry are not ongoing facts merely because recorded once.
 Context marks dated entries historical and expired feedback explicitly.
 
+An explicit request to remember relevant information, or a recorded standing
+preference for that, permits retaining concise user-confirmed context even
+during a report/advice conversation. Durable goals/availability/equipment/
+preferences belong in the confirmed profile; decisions and dated feedback
+belong in the compact record. Do not treat every sentence as useful memory:
+exclude transcripts, account details, duplicate activity data and speculation.
+Confirm consequential ambiguous or conflicting statements before saving.
+For clearly day-specific recovery feedback, use that local date as its expiry;
+do not make it a permanent condition.
+
 ```bash
 "$PYTHON" scripts/private.py record --input /PRIVATE/record-entry.json --base-sha SHA --reason "Agreed adaptation after feedback"
 ```
@@ -66,7 +81,11 @@ loading their whole history. Profile, record and consent each support
 `private.py versions FILE` and
 `private.py restore FILE VERSION --base-sha SHA --reason "REASON"`.
 Delete only the specific temporary input files you created when done.
-Report/advice alone is read-only, even when missing profile facts are noticed.
+Report/advice alone never changes profile/plan/record merely because missing
+facts are noticed. Explicit memory permission above permits only confirmed
+context persistence, not plan or routine changes. Separate explicit permission
+can enable [completed gym uploads](intervals-sync.md)
+during retrieval; AI-sharing acknowledgment does not grant that write permission.
 
 An explicit cleanup request permits `private.py tidy --reason "REASON"`:
 normalize the active profile schema, preserve useful imported facts as candidates,

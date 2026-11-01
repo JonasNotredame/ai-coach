@@ -1,0 +1,31 @@
+name: ai-coach-opengym
+services:
+  api:
+    image: ghcr.io/duartesantos8/opengym-api:1.4.3@sha256:21d1fde39470d9c91424db51be64f5dd57c75b0b493345016f1d6e268dceae16
+    restart: unless-stopped
+    environment:
+      PORT: "3000"
+      DATA_DIR: /data
+      RP_ID: ${RP_ID:-localhost}
+      ORIGIN: ${ORIGIN:-http://localhost:8080}
+      RP_NAME: openGym
+      COACH_DISABLED: "1"
+      FIRST_USER_ADMIN: "1"
+      ALLOW_GUEST: "0"
+      PASSWORD_LOGIN: "1"
+      TRUST_PROXY: "1"
+      AUDIT_IP: "off"
+    volumes:
+      - ./data:/data
+  web:
+    image: ghcr.io/duartesantos8/opengym-web:1.4.3@sha256:e77ef879d10549acc88a888e0cd4d566592c5680bee6436b05071678fcf8b512
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:8080:80"
+    environment:
+      NGINX_PORT: "80"
+      BACKEND: api
+      PORT: "3000"
+      RESOLVER: "127.0.0.11"

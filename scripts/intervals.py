@@ -15,11 +15,12 @@ ACTIVITY_FIELDS = (
     "distance", "total_elevation_gain", "icu_training_load", "icu_ftp",
     "icu_average_watts", "icu_weighted_avg_watts", "average_heartrate",
     "max_heartrate", "icu_intensity", "icu_efficiency_factor", "source",
+    "external_id",
 )
 WELLNESS_FIELDS = (
     "id", "updated", "ctl", "atl", "rampRate", "ctlLoad", "atlLoad",
     "sleepSecs", "sleepScore", "sleepQuality", "soreness", "fatigue",
-    "stress", "mood", "motivation", "injury", "restingHR", "hrv", "hrvSDNN",
+    "stress", "mood", "motivation", "injury", "restingHR", "hrv", "hrvSDNN", "steps",
 )
 POWER_FIELDS = ("types", "ftp", "indoor_ftp", "power_zones", "power_zone_names")
 DETAIL_FIELDS = ACTIVITY_FIELDS + ("icu_power_zones", "icu_hr_zones", "icu_zone_times")
