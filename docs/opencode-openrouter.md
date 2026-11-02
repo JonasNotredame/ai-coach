@@ -1,72 +1,48 @@
-# Optional: OpenCode + OpenRouter
+# OpenCode with OpenRouter
 
-No paid Copilot/Claude subscription is required for this route.
-OpenCode runs the agent/tools; OpenRouter provides the model.
-**Documented compatibility, not yet end-to-end tested with ai-coach.**
-You still need Python 3.10+ on macOS/Linux.
+OpenCode is the agent; OpenRouter provides the AI model. You do not need a
+Copilot or Claude subscription, but OpenRouter usage may cost money.
 
 ## 1. Install OpenCode and the skill
 
-Follow [OpenCode's installation guide](https://opencode.ai/docs/#install).
-This guide follows OpenCode 1 documentation; OpenCode 2 has separate docs.
-Do not replace an existing client blindly. For an explicit npm global install:
-
-```bash
-npm install -g opencode-ai
-opencode --version
-```
-
-Clone the repository locally into OpenCode's skill folder:
+Install OpenCode using its [installation guide](https://opencode.ai/docs/#install),
+then clone ai-coach into its skill folder. Skip the clone if already installed.
+You also need Git, Python 3.10+ and macOS/Linux.
 
 ```bash
 git clone --depth 1 https://github.com/JonasNotredame/ai-coach.git "$HOME/.config/opencode/skills/ai-coach"
 ```
 
-Follow the [README installation notes](../README.md#1-install-the-skill) for
-repository access and existing installations. No ZIP is required.
-OpenCode also discovers
-`~/.claude/skills/` and `~/.agents/skills/`; avoid duplicate copies.
-See [skill discovery](https://opencode.ai/docs/skills/).
-
 ## 2. Connect your model
 
 Create a key in [OpenRouter settings](https://openrouter.ai/settings/keys).
-Start `opencode` from a neutral local directory. In its interactive interface:
+Run `opencode`, then:
 
-1. Run `/connect`, choose **OpenRouter** and enter the key in the credential
-   prompt, never a chat message or shared file.
-2. Run `/models` and choose a tool-capable model with enough context.
-   See the [provider guide](https://opencode.ai/docs/providers/#openrouter).
+| Command | What to do |
+|---|---|
+| `/connect` | Choose **OpenRouter** and enter your key in the credential prompt, not in chat. |
+| `/models` | Choose a model that supports tools and has enough context to read the skill and training data. |
 
-OpenCode stores credentials in `~/.local/share/opencode/auth.json`;
-keep it private and out of ai-coach packages.
+Models marked `:free` have usage limits. Paid models, fallback models and
+other paid helper models can still incur charges; check your spending settings.
+See the [OpenRouter guide](https://opencode.ai/docs/providers/#openrouter)
+if the connection fails.
 
-Only listed `:free` variants are free, with changing limits and availability.
-For free-only use, avoid paid fallbacks and check auxiliary models too.
-Paid models/fallbacks are billed even when your first choice is free.
-Review [free-route rules](https://openrouter.ai/docs/guides/routing/model-variants/free)
-and account/key spending controls. No model is guaranteed to follow the skill.
+## 3. Load ai-coach
 
-## 3. Check discovery without personal data
+Restart OpenCode and ask:
 
-> Load ai-coach with your skill tool. Do not read my private data or write
-> files. With synthetic evidence only: FTP is missing, last week's planned
-> intervals were missed, and I feel tired. Explain the gaps without inventing
-> watts, completed training or a readiness score.
+> Can you find and load the ai-coach skill?
 
-Confirm actual skill loading, not just a plausible reply. Keep deliberate
-shell/file permission prompts; do not enable unrestricted access to fix discovery.
-Project `/init` is not required.
+Once it confirms, follow [step 2 in the README](../README.md#2-ask-your-agent-to-set-it-up).
+Keep normal file and terminal permission prompts enabled.
 
-## 4. Start normal onboarding
+## Before sharing training data
 
-Use the [README setup prompt](../README.md#2-ask-your-agent-to-set-it-up).
-The agent guides private credentials, consent, profile questions and a bounded
-read-only connection check. All automated athlete evidence comes from Intervals.
+Your data goes through OpenRouter to the selected model provider. Check their
+[privacy settings](https://openrouter.ai/docs/guides/privacy/data-collection)
+and agree to that route during setup, even if you previously used another provider.
+Keep OpenCode's local credentials private.
 
-**Privacy:** relevant health/profile data passes through OpenRouter and the
-selected upstream provider. Review both providers' retention/training policies
-and [OpenRouter data handling](https://openrouter.ai/docs/guides/privacy/data-collection).
-Avoid unnecessary prompt logging and session sharing. Explain this route before
-retrieval; consent for a different provider is not automatic consent for this one.
-Free use and local private files do not guarantee local-only processing.
+These steps follow the linked documentation. This combination has not been
+tested end to end with ai-coach.

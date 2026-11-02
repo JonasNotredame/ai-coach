@@ -66,8 +66,8 @@ without redundant retrieval; identify remaining gaps and retrieve only what
 could change the answer. Source consent still applies.
 
 Run from the skill directory with the private Python environment installed
-according to [README](README.md). Set `PYTHON` in each new shell; it is not
-persisted between tool calls:
+using [local setup](references/onboarding.md#local-python-setup).
+Set `PYTHON` in each new shell; it is not persisted between tool calls:
 
 ```bash
 PYTHON="${AI_COACH_DATA_DIR:-$HOME/.ai-coach}/venv/bin/python"

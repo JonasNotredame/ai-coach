@@ -26,7 +26,8 @@ do not include sensitive life details by default.
    ```
 
    Here `DATA_DIR="${AI_COACH_DATA_DIR:-$HOME/.ai-coach}"`; use the private
-   runtime as in README. Existing unresolved attempts block new proposals.
+   runtime from [local setup](onboarding.md#local-python-setup).
+   Existing unresolved attempts block new proposals.
 3. Show the user the **exact text**, **activity ID**, **local date/time** and
    **sport**, plus the visibility warning. Ask for explicit approval of that
    particular comment/target using the agent's question tool. General feature

@@ -1,45 +1,41 @@
-# Optional Samsung/Android wellness sync
+# Samsung watch setup
 
-**Samsung Health -> Health Connect -> intervals-icu-health-sync -> Intervals.icu**
+Use this to send available daily health measurements from your phone to Intervals.
+The phone does the syncing; your computer does not need to be connected.
 
-The phone uploads directly to Intervals over the internet. No computer,
-private server, Tailscale or ai-coach phone app is needed.
-This is a third-party app, not part of ai-coach.
+| App | Job |
+|---|---|
+| Samsung Health | Records your watch data |
+| Health Connect | Makes selected measurements available to other phone apps |
+| intervals-icu-health-sync | Sends daily measurements to Intervals.icu |
 
 ## Setup
 
-1. In Samsung Health, open **Settings -> Health Connect** and allow writing
-   the measurements you want to share. Menu names vary by phone/version.
-   Check Health Connect actually contains recent Samsung Health records.
-2. Read [daktak's installation instructions](https://github.com/daktak/intervals-icu-health-sync)
-   and obtain the APK from its releases. The documented APK is debug-signed
-   for personal sideloading; review it before granting health access.
-3. Enter your own Intervals API key **inside the phone app**, not in chat.
-   Grant only the Health Connect read permissions you want.
-4. Choose the sync groups and tap **Sync now**. The app writes daily wellness
-   into Intervals; existing fields on matching dates may be updated.
-   Review overlaps with other wellness writers before enabling automatic sync.
-5. Check the relevant days in Intervals, then ask ai-coach to check recent
-   wellness. Verify dates and available fields, not just a successful connection.
-   If attribution is unclear, compare before/after a manual sync; an updated
-   timestamp alone does not identify which app wrote the data.
+1. In **Samsung Health -> Settings -> Health Connect**, allow Samsung Health
+   to write the measurements you want to share. Menu names may vary.
+2. Check that those measurements appear in Health Connect for a recent date.
+3. Install **intervals-icu-health-sync** using the
+   [developer's instructions](https://github.com/daktak/intervals-icu-health-sync).
+   It is a separate third-party app. Its documented APK is a debug-signed,
+   sideloaded build; review it before granting health access.
+4. Enter your Intervals API key in that app, not in chat. Give it permission
+   to read only the Health Connect categories you want to send.
+5. Choose the sync groups and tap **Sync now**. Check the same date in Intervals.
+   Existing daily fields may be updated, so check for overlap with other sync
+   apps before enabling automatic sync.
+6. Ask ai-coach: "Can you check my recent sleep and other watch data?"
 
-## What reaches the coach
+## What to expect
 
-The app documents daily sleep, steps, resting HR, RMSSD HRV and other wellness
-fields when Health Connect actually contains them. ai-coach reads a small
-allowlist relevant to coaching, including sleeping HR when Intervals supplies it.
+| Data | Available through this route? |
+|---|---|
+| Daily sleep, steps and supported heart-rate/HRV measurements | Only when Health Connect has them and the relevant permissions are enabled |
+| Workouts, detailed heart-rate samples, gym exercises, sets, reps and weights | No |
 
-It does **not** sync workout activities, detailed heart-rate samples, exercises,
-sets, reps or weights. Ordinary BPM readings do not become HRV; missing resting
-HR/HRV does not mean zero or that all other evidence is unusable.
-Historical backfill and background access depend on actual phone permissions.
+Sleeping heart rate, resting heart rate and HRV are different measurements.
+A missing value is not zero, and ordinary heart-rate readings cannot supply HRV.
 
-If data is missing, check the same category and date in Samsung Health, then
-Health Connect, then Intervals. Enable the relevant permission or sync group
-at the failing step. Do not delete existing history or fabricate missing values.
-
-The app's wellness writes are separate from ai-coach's read-only retrieval
-and its optional, exactly approved activity comments.
-There is no need to run both this route and the former custom watch bridge.
-Removing old services or their private data requires separate approval.
+If something is missing, check that date in Samsung Health, then Health Connect,
+then Intervals. This helps locate the missing permission or sync setting.
+Compare actual values before and after a manual sync; an updated timestamp
+alone does not prove which app supplied them. Do not delete history to test sync.

@@ -1,135 +1,67 @@
 # ai-coach
 
-A cycling and strength coaching skill for your AI agent.
-**Intervals.icu is the only automated data source.** The agent does the coaching;
-scripts read evidence and preserve your private profile, memory and local plans.
-No server, Docker, Tailscale or custom phone app is required.
+A cycling and gym coach for your AI agent. It reads your training data from
+Intervals.icu and helps you plan around your goals, available time and how you feel.
+
+You need macOS or Linux, Git, Python 3.10+, an Intervals.icu account and one of
+the agents below with file and terminal access.
 
 ## 1. Install the skill
 
-You need Git, Python 3.10+ on macOS/Linux, an Intervals account and an installed
-AI CLI with skill support, file access and shell tools. A chat-only interface
-is not enough. ai-coach runs inside your AI CLI; it is not a separate model
-or server.
+Run the command for your agent in a terminal. If you have already installed
+ai-coach, skip this step. You need repository access if it is private.
 
-Install directly from this repository. For **GitHub Copilot CLI**, run locally:
-
-```bash
-git clone --depth 1 https://github.com/JonasNotredame/ai-coach.git "$HOME/.copilot/skills/ai-coach"
-```
-
-For another supported agent, use its destination folder in the same clone command:
-
-| Agent | Clone destination |
+| Your agent | Install command |
 |---|---|
-| GitHub Copilot CLI | `$HOME/.copilot/skills/ai-coach/` |
-| Claude Code | `$HOME/.claude/skills/ai-coach/` |
-| OpenCode | `$HOME/.config/opencode/skills/ai-coach/` |
-
-You need repository access if it is private. If the destination already exists,
-reuse it rather than overwriting local changes.
+| GitHub Copilot CLI | `git clone --depth 1 https://github.com/JonasNotredame/ai-coach.git "$HOME/.copilot/skills/ai-coach"` |
+| Claude Code | `git clone --depth 1 https://github.com/JonasNotredame/ai-coach.git "$HOME/.claude/skills/ai-coach"` |
+| OpenCode | `git clone --depth 1 https://github.com/JonasNotredame/ai-coach.git "$HOME/.config/opencode/skills/ai-coach"` |
 
 Open or restart your agent and ask:
 
-> Is the ai-coach skill available? Please load it and confirm. Do not fetch
-> my training data yet.
-
-Once it confirms, continue with setup below.
-OpenCode + OpenRouter is an [optional no-subscription route](docs/opencode-openrouter.md);
-it is documented but not end-to-end tested with ai-coach. Free models have limits.
+> Can you find and load the ai-coach skill?
 
 ## 2. Ask your agent to set it up
 
-> Use ai-coach and set it up for me. Reuse any existing configuration, guide
-> me through local credentials and sharing consent, and ask about my goals,
-> availability, equipment and limitations. Ask whether to remember useful
-> context for future sessions. Do not create a training plan yet.
+> Help me set up ai-coach. Ask me what you need to know before making a plan.
 
-The agent follows [onboarding](references/onboarding.md), asks only relevant
-questions and helps install dependencies with your permission.
-You enter your Intervals athlete ID and API key **locally, never in chat**.
-Find them in your Intervals account settings under Developer Settings.
+The agent will walk you through:
 
-Private data lives in `~/.ai-coach/` or your chosen `AI_COACH_DATA_DIR`.
-The shared skill contains no athlete data. Relevant training, wellness and
-profile facts are sent to the serving AI after your acknowledgment; local
-storage does **not** make hosted AI processing local-only.
+| Task | What you do |
+|---|---|
+| Connect Intervals | Get your athlete ID and API key from **Intervals settings -> Developer Settings**. Enter them in the local file the agent helps you set up, not in chat. |
+| Introduce yourself | Answer a few questions about your goals, training experience, weekly schedule, equipment and preferences. |
+| Choose what to share and remember | Agree to sharing relevant training and health data with your AI provider, and decide whether the coach should remember useful context. |
+| Check the connection | Let the agent check what training and recovery data it can actually read. |
+
+Your profile, notes and plans stay in `~/.ai-coach/`, separate from this repo.
+The data used in the conversation still goes to your chosen AI provider.
 
 ## 3. Connect your training and watch to Intervals
 
-Connect recording apps/devices in Intervals settings. Check the actual data:
-being visible on its website does not guarantee availability through its API.
-**Strava-imported activities are restricted**: the coach may see only a start
-time and source, not sport, duration, heart rate or gym detail. Other providers
-can also restrict API access. A stub is not evidence of a separate gym session.
+| Data | What to do |
+|---|---|
+| Rides and other workouts | Connect your recording device or service in Intervals settings. |
+| Samsung watch health data | Follow the [phone setup](docs/watch-data.md) for sleep, steps and other available daily measurements. This is optional. |
+| Gym training | Keep logging in Hevy or your usual app. Tell the coach what you did and how it felt when that matters for advice. |
 
-For Samsung/Android wellness, use the optional phone-only route:
-
-**Samsung Health -> Health Connect -> intervals-icu-health-sync -> Intervals.icu**
-
-Follow the [short watch setup](docs/watch-data.md). It syncs daily wellness,
-not workouts, detailed HR samples or gym sets. No connection to your computer
-or private server is needed; the phone uploads directly to Intervals.
-
-Keep using Hevy or another app to log gym progression. Full gym sync is not
-required. If it matters for advice, tell the coach when you trained, muscle
-groups, approximate effort and current soreness. It does not need every set
-for scheduling around rides; exact load progression needs actual set/load evidence.
-There is no Hevy API, CSV importer or routine editor in this skill.
+Strava workouts can appear in Intervals without being readable by the coach.
+The phone sync adds daily health measurements, not gym sets, reps or weights.
 
 ## 4. Use your coach
 
-- "Report on my latest training." Does not change your plan.
-- "Review this week, including how training felt and work stress."
-- "Show my plan for the next seven days." Shows saved intentions.
-- "Plan next week around my availability." Saves locally, preserving versions.
-- "Remember that Wednesdays are limited to 20 minutes." Saves useful context privately.
-- "Add a comment to that session: felt weak during 3x10." Shows the exact target/text for approval first.
+| You want to... | Try asking |
+|---|---|
+| Review a session | "How was my last ride?" |
+| See your plan | "What's planned for this week?" |
+| Make a plan | "Plan next week around my availability." |
+| Adjust training | "I slept badly and work is busy. Can we change today's session?" |
+| Remember a preference | "Remember that Wednesdays are limited to 20 minutes." |
+| Leave a session comment | "Add a comment to that workout: felt weak during 3x10." |
 
-New sessions read your private profile and concise dated record, not another
-agent's chat history. With permission, that context grows as useful facts are
-confirmed. It is not a transcript or a copy of every activity. Back up or
-securely transfer your private directory separately; it is not synced through
-GitHub.
+Plans are saved locally, with previous versions kept. Reviewing a session
+doesn't change your plan. A comment goes to Intervals only after you approve
+its exact text and target session.
 
-The coach builds on your goals, experience, preferences and relevant life
-constraints, not a standard athlete template. For substantive training/recovery
-questions it checks current scientific evidence when browsing is available and
-cites sources; it says when it cannot check.
-
-The only external write is an [explicitly approved session comment](references/notes.md)
-in Intervals. No workout uploads, plan publishing or description edits.
-A saved plan is not proof of completion, missing recovery data is not good
-recovery, and structural checks do not certify training safety.
-
-## Manual setup and connection check
-
-Normally your agent guides this. To install the runtime manually, run from the
-skill folder. Reuse an existing environment rather than recreating it:
-
-```bash
-DATA_DIR="${AI_COACH_DATA_DIR:-$HOME/.ai-coach}"
-mkdir -p "$DATA_DIR"
-chmod 700 "$DATA_DIR"
-python3 -m venv "$DATA_DIR/venv"
-PYTHON="$DATA_DIR/venv/bin/python"
-"$PYTHON" -m pip install -r requirements.txt
-```
-
-Copy `.env.example` to `$DATA_DIR/.env` **only if absent**, set permissions to
-`600`, then edit it locally with your own credentials. Complete consent and
-profile questions through the agent before fetching:
-
-```bash
-PYTHON="${AI_COACH_DATA_DIR:-$HOME/.ai-coach}/venv/bin/python"
-"$PYTHON" scripts/private.py show
-"$PYTHON" scripts/context.py --purpose report
-```
-
-Reports fetch three local days; plans fetch six weeks of activity/wellness
-and current power settings. Unknown timezone requires confirmation or an
-agreed `--as-of YYYY-MM-DD`. Errors, empty histories and missing values stay
-distinct. See [data semantics](references/data.md) if a field is unclear.
-
-For maintenance, see [contributing](CONTRIBUTING.md), [design](docs/design.md)
-or [legacy migration](docs/migration.md).
+Need more help? See [manual setup](references/onboarding.md#local-python-setup)
+or [OpenCode with OpenRouter](docs/opencode-openrouter.md).
