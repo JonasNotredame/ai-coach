@@ -44,7 +44,7 @@ The data used in the conversation still goes to your chosen AI provider.
 
 | Data | What to do |
 |---|---|
-| Rides and other workouts | Connect your recording device or service in Intervals settings. |
+| Rides and other workouts | Open [Intervals settings](https://intervals.icu/settings) and connect your recording device or service. |
 | Samsung watch health data | Follow the [phone setup](docs/watch-data.md) for sleep, steps and other available daily measurements. This is optional. |
 | Gym training | Keep logging in Hevy or your usual app. Tell the coach what you did and how it felt when that matters for advice. |
 
