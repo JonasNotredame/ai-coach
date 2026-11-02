@@ -16,14 +16,16 @@ Account for soreness, technique, joint pain and the interaction with important
 cycling sessions. The structural validator does not evaluate exercise technique,
 injury risk, suitability or physiological safety.
 
-When OpenGym is configured, use its confirmed set/side observations and
-optional RIR/RPE and dated notes from the combined snapshot; see
-[OpenGym semantics](opengym.md). Unchecked rows may hold prefilled targets.
-Do not infer actual rest from tick gaps or count aggregate side/cluster values
-twice. A weight's unit and load basis must match before comparing performance.
+Full gym sync is not required to schedule strength around rides. Use readable
+Intervals evidence and relevant athlete feedback: completion date, muscle groups,
+approximate effort and current soreness. If missing information could change
+advice, ask one short check-in; do not require a set-by-set transcript.
 
-For an actual OpenGym routine change, follow the separate
-[approval workflow](opengym-routines.md): show the concrete change and reason,
-then wait for the athlete's approval. Symptoms can justify proposing less work,
-not silently changing the routine. Preserve or explicitly discuss the app's
-progression policy; its automatic targets may differ from the routine baseline.
+Without actual sets/reps/load evidence, do not claim exercise-level progression
+or invent starting weights. A weight's unit and load basis must match before
+comparing performance. The athlete's gym app can retain the detailed log.
+Suggest changes conversationally or save an explicitly requested local plan;
+never edit the external app.
+
+A Strava stub does not identify gym work. It may duplicate a readable activity;
+do not infer a separate session or its training load from a matching timestamp.

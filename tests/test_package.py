@@ -28,7 +28,7 @@ class PackageCase(unittest.TestCase):
     def test_exact_allowlist_excludes_private_files_history_and_media(self):
         for name in (".env", "profile.yaml", "plan.json", "record.json",
                      ".git/config", "private/token.json", "venv/secret",
-                     "examples/opengym/data/state-one.json", "video.mp4",
+                     "retired-service/data/state-one.json", "video.mp4",
                      "scripts/unreviewed.py"):
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -41,8 +41,8 @@ class PackageCase(unittest.TestCase):
             expected = {"ai-coach/" + name for name in package.FILES} | {"ai-coach/MANIFEST.json"}
             self.assertEqual(set(archive.namelist()), expected)
             self.assertEqual(len(archive.namelist()), len(expected))
-            wrapper = archive.getinfo("ai-coach/android/health-bridge/gradlew")
-            self.assertEqual((wrapper.external_attr >> 16) & 0o777, 0o755)
+            for name in package.FILES:
+                self.assertEqual((archive.getinfo("ai-coach/" + name).external_attr >> 16) & 0o777, 0o644)
             manifest = json.loads(archive.read("ai-coach/MANIFEST.json"))
             for name, digest in manifest["files"].items():
                 content = archive.read("ai-coach/" + name)

@@ -10,40 +10,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 FILES = (
-    "README.md", "SKILL.md", "CONTRIBUTING.md", "requirements.txt", ".dockerignore",
+    "README.md", "SKILL.md", "CONTRIBUTING.md", "requirements.txt",
     ".env.example", "profile.example.yaml",
-    "docs/design.md", "docs/migration.md", "docs/opengym-setup.md", "docs/watch-data.md",
+    "docs/design.md", "docs/migration.md", "docs/watch-data.md",
     "docs/opencode-openrouter.md",
     "evals/evals.json",
-    "examples/opengym/compose.yaml", "examples/opengym/tailscale.yaml",
-    "examples/opengym/opengym.env.example",
-    "examples/health-bridge/compose.yaml", "examples/health-bridge/Dockerfile",
-    "references/cycling.md", "references/data.md", "references/glossary.md", "references/intervals-sync.md",
-    "references/onboarding.md", "references/opengym.md",
-    "references/opengym-routines.md", "references/planning.md",
+    "references/cycling.md", "references/data.md", "references/glossary.md",
+    "references/onboarding.md", "references/planning.md",
     "references/recovery.md", "references/strength.md",
-    "references/health.md",
-    "scripts/config.py", "scripts/context.py", "scripts/intervals.py", "scripts/intervals_sync.py",
-    "scripts/migrate.py", "scripts/opengym.py", "scripts/opengym_routines.py",
+    "scripts/config.py", "scripts/context.py", "scripts/intervals.py",
+    "scripts/migrate.py",
     "scripts/package.py", "scripts/plan.py", "scripts/private.py",
     "scripts/storage.py", "scripts/validate_workout.py",
-    "scripts/health.py",
-    "tests/test_data_tools.py", "tests/test_opengym.py",
-    "tests/test_opengym_routines.py", "tests/test_package.py", "tests/test_intervals_sync.py",
-    "tests/test_health.py",
-    "android/health-bridge/settings.gradle.kts", "android/health-bridge/build.gradle.kts",
-    "android/health-bridge/gradle.properties", "android/health-bridge/gradlew",
-    "android/health-bridge/gradlew.bat", "android/health-bridge/gradle/wrapper/gradle-wrapper.jar",
-    "android/health-bridge/gradle/wrapper/gradle-wrapper.properties",
-    "android/health-bridge/app/build.gradle.kts", "android/health-bridge/app/src/main/AndroidManifest.xml",
-    "android/health-bridge/app/src/main/java/io/aicoach/health/Settings.kt",
-    "android/health-bridge/app/src/main/java/io/aicoach/health/Bridge.kt",
-    "android/health-bridge/app/src/main/java/io/aicoach/health/SyncWorker.kt",
-    "android/health-bridge/app/src/main/java/io/aicoach/health/MainActivity.kt",
-    "android/health-bridge/app/src/main/res/xml/backup_rules.xml",
-    "android/health-bridge/app/src/main/res/xml/data_extraction_rules.xml",
-    "android/health-bridge/app/src/main/res/drawable/bridge_icon.xml",
-    "android/health-bridge/app/src/test/java/io/aicoach/health/SettingsTest.kt",
+    "tests/test_data_tools.py", "tests/test_package.py",
 )
 
 
@@ -78,8 +57,7 @@ def package(output, root=ROOT):
                 for name, content in contents.items():
                     info = zipfile.ZipInfo("ai-coach/" + name)
                     info.create_system = 3
-                    mode = 0o755 if name == "android/health-bridge/gradlew" else 0o644
-                    info.external_attr = (0o100000 | mode) << 16
+                    info.external_attr = 0o100644 << 16
                     info.compress_type = zipfile.ZIP_DEFLATED
                     archive.writestr(info, content)
                 archive.writestr("ai-coach/MANIFEST.json", json.dumps(manifest, indent=2) + "\n")

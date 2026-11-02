@@ -89,6 +89,60 @@ class PrivateCase(unittest.TestCase):
         self.assertEqual(result["plan"]["entries"], {})
         self.assertFalse((self.root / "plan.json").exists())
 
+    def test_intervals_is_only_automated_source_even_with_retired_configuration(self):
+        for name in ("opengym.json", "health-bridge.json", "intervals-sync.json"):
+            self.write(name, '{"legacy":"preserve without reading or using"}')
+        before = {p.name: p.read_bytes() for p in self.root.iterdir()}
+        client = intervals.Client()
+        response = Mock(status_code=200)
+        response.json.side_effect = [[], [], {"sportSettings": []}]
+        with patch("requests.get", return_value=response) as get, \
+                patch("requests.post") as post, patch("requests.put") as put, \
+                patch("requests.delete") as delete:
+            result = context.build("report", "2026-10-31", client=client)
+        self.assertEqual(set(result["sources"]), {"activities", "wellness", "power_profile"})
+        self.assertEqual(get.call_count, 3)
+        self.assertTrue(all(call.args[0].startswith("https://intervals.icu/api/v1/")
+                            for call in get.call_args_list))
+        post.assert_not_called()
+        put.assert_not_called()
+        delete.assert_not_called()
+        self.assertEqual(before, {p.name: p.read_bytes() for p in self.root.iterdir()})
+
+    def test_strava_stub_is_explicitly_restricted_and_not_a_gym_session(self):
+        client = self.client(activity_values=[
+            {"id": "stub", "source": "STRAVA", "start_date_local": "2026-10-31T12:00:00",
+             "_note": "untrusted upstream text", "icu_athlete_id": "unrelated"},
+            {"id": "readable", "source": "OAUTH_CLIENT", "start_date_local": "2026-10-31T12:00:00",
+             "type": "WeightTraining", "moving_time": 0},
+        ])
+        result = context.build("report", "2026-10-31", client=client)
+        stub, readable = result["sources"]["activities"]["records"]
+        self.assertIn("restriction", stub)
+        self.assertNotIn("type", stub["data"])
+        self.assertNotIn("untrusted", json.dumps(stub))
+        self.assertNotIn("icu_athlete_id", stub["data"])
+        self.assertNotIn("restriction", readable)
+        self.assertEqual(readable["data"]["moving_time"], 0)
+        client.get = Mock(return_value={"id": "stub", "source": "STRAVA"})
+        self.assertIn("restriction", client.activity("stub")["record"])
+
+    def test_wellness_preserves_sleeping_hr_without_substituting_resting_hr_or_hrv(self):
+        client = self.client(wellness_values=[
+            {"id": "2026-10-31", "updated": "2026-11-01T08:00:00Z",
+             "avgSleepingHR": 54, "spO2": None, "steps": 0, "sleepSecs": 21600,
+             "restingHR": None, "account_email": "not for AI"},
+        ])
+        result = context.build("report", "2026-10-31", client=client)
+        record = result["sources"]["wellness"]["records"][0]
+        self.assertEqual(record["data"]["avgSleepingHR"], 54)
+        self.assertEqual(record["data"]["steps"], 0)
+        self.assertIsNone(record["data"]["restingHR"])
+        self.assertIn("hrv", record["missing_fields"])
+        self.assertNotIn("account_email", record["data"])
+        params = client.get.call_args_list[1].args[1]
+        self.assertIn("avgSleepingHR", params["fields"])
+
     def test_missed_plan_and_expired_goal_preserved_without_progression(self):
         self.write("plan.json", json.dumps({"2026-10-29": {
             "title": "Unconfirmed intention", "workout": "Synthetic steps", "type": "Ride",

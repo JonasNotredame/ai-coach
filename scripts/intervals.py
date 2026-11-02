@@ -21,6 +21,7 @@ WELLNESS_FIELDS = (
     "id", "updated", "ctl", "atl", "rampRate", "ctlLoad", "atlLoad",
     "sleepSecs", "sleepScore", "sleepQuality", "soreness", "fatigue",
     "stress", "mood", "motivation", "injury", "restingHR", "hrv", "hrvSDNN", "steps",
+    "avgSleepingHR", "spO2",
 )
 POWER_FIELDS = ("types", "ftp", "indoor_ftp", "power_zones", "power_zone_names")
 DETAIL_FIELDS = ACTIVITY_FIELDS + ("icu_power_zones", "icu_hr_zones", "icu_zone_times")
@@ -53,6 +54,19 @@ def project(data, fields, arrays=()):
         else:
             raise DataError("Unexpected Intervals field shape.")
     return {"data": output, "missing_fields": [f for f in fields if f not in data]}
+
+
+def activity_record(data):
+    record = project(data, ACTIVITY_FIELDS)
+    if data.get("source") == "STRAVA" and not any(
+        data.get(field) is not None
+        for field in ("type", "moving_time", "elapsed_time", "icu_training_load")
+    ):
+        record["restriction"] = (
+            "Strava activity details are unavailable through the Intervals API. "
+            "This stub does not establish sport, duration, effort or a separate session."
+        )
+    return record
 
 
 class Client:
@@ -89,7 +103,7 @@ class Client:
         })
         if not isinstance(values, list):
             raise DataError("Unexpected activity-list response.")
-        result = [project(v, ACTIVITY_FIELDS) for v in values]
+        result = [activity_record(v) for v in values]
         bounded = []
         for record in result:
             stamp = record["data"].get("start_date_local")
@@ -143,7 +157,7 @@ class Client:
         if not identifier or not all(c.isalnum() or c in "_-" for c in identifier):
             raise DataError("Invalid activity identifier.")
         data = self.get(f"/activity/{identifier}", {"intervals": "false"})
-        base = project(data, ACTIVITY_FIELDS)
+        base = activity_record(data)
         for field in ("icu_power_zones", "icu_hr_zones"):
             extra = project(data, (field,), (field,))
             base["data"].update(extra["data"])

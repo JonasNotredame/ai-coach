@@ -1,9 +1,8 @@
 # Conversational onboarding and private persistence
 
-Watch data is optional. After the core private setup and sharing acknowledgment,
-use the [single Health Connect bridge guide](../docs/watch-data.md) if detailed
-watch evidence is wanted. Pairing and phone permissions are separate from
-Intervals credentials and never enable Intervals wellness writes.
+Intervals is the only automated source. Optional
+[phone wellness sync](../docs/watch-data.md) feeds it directly; ai-coach does
+not deploy gym/watch services or write to external applications.
 
 ## First-use setup procedure
 
@@ -15,7 +14,7 @@ conversation, not a new skill or a required slash command.
    `AI_COACH_DATA_DIR`, defaulting to `~/.ai-coach/`. Check for an existing
    runtime and private files; reuse them. If the directory belongs to a
    different athlete, ask for a separate location instead of repurposing it.
-2. If needed, guide the [private runtime installation](../README.md#2-install-the-private-python-runtime).
+2. If needed, guide the [private runtime installation](../README.md#manual-setup-and-connection-check).
    Obtain permission before creating a runtime or installing dependencies.
    No global installations, symlinks or server deployment are implied.
    Do not treat missing tooling as a completed setup.
@@ -32,16 +31,16 @@ conversation, not a new skill or a required slash command.
 5. Ask once whether relevant confirmed facts/preferences/decisions and dated
    feedback should be remembered for future agents. Record the choice as a
    compact private decision. Existing recorded choices need not be asked again.
-   Permission to remember is not permission to edit a routine or upload data.
-6. Ask which optional integrations are wanted. Use
-   [OpenGym setup](../docs/opengym-setup.md) for gym logs and
-   [watch setup](../docs/watch-data.md) for Health Connect.
-   Explain each separate permission and phone action. Only deploy or change
-   services with approval; partial optional setup does not block basic coaching.
+   Permission to remember is not permission to change plans or external data.
+6. Check which activity/wellness categories are actually readable in Intervals.
+   Explain restricted Strava stubs and missing gym detail. Ask about gym work
+   only when it affects advice; app logging does not require full set syncing.
+   Offer the optional [phone wellness guide](../docs/watch-data.md) if needed,
+   explaining that it writes to Intervals independently of the read-only skill.
 7. After sharing consent, verify a bounded combined report snapshot with
-   `context.py --purpose report --no-sync`. Distinguish errors, empty histories
-   and unconfigured optional sources. Summarize basic readiness, enabled
-   connections and outstanding actions. A connection check is not a plan or
+   `context.py --purpose report`. Distinguish errors, empty histories and
+   restricted records. Summarize readable evidence, missing information and
+   outstanding actions. A connection check is not a plan or
    proof of complete watch coverage. Do not create real workouts to test setup.
 
 On later sessions, read the existing profile/record and refresh only relevant
@@ -128,9 +127,8 @@ loading their whole history. Profile, record and consent each support
 Delete only the specific temporary input files you created when done.
 Report/advice alone never changes profile/plan/record merely because missing
 facts are noticed. Explicit memory permission above permits only confirmed
-context persistence, not plan or routine changes. Separate explicit permission
-can enable [completed gym uploads](intervals-sync.md)
-during retrieval; AI-sharing acknowledgment does not grant that write permission.
+context persistence, not plan changes. Intervals remains read-only regardless
+of old connector/upload configuration or earlier permissions.
 
 An explicit cleanup request permits `private.py tidy --reason "REASON"`:
 normalize the active profile schema, preserve useful imported facts as candidates,

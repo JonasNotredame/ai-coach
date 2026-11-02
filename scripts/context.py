@@ -8,11 +8,9 @@ from config import DataError, local_today, parse_date, profile, run_cli, utc_now
 from intervals import Client, require_consent, window
 from plan import snapshot
 from private import record_snapshot
-import opengym
-import health
 
 
-def build(purpose, as_of=None, days=None, client=None, no_sync=False):
+def build(purpose, as_of=None, days=None, client=None):
     require_consent()
     facts = profile()
     today = parse_date(as_of) if as_of else local_today(facts["facts"])
@@ -21,11 +19,9 @@ def build(purpose, as_of=None, days=None, client=None, no_sync=False):
     client = client or Client()
     sources = {}
     operations = {
-        "strength_training": lambda: opengym.read(oldest, newest, sync_enabled=False) if no_sync else opengym.read(oldest, newest),
         "activities": lambda: client.activities(oldest, newest),
         "wellness": lambda: client.wellness(oldest, newest),
         "power_profile": client.power_profile,
-        "watch_health": lambda: health.read(oldest, newest),
     }
     for name, operation in operations.items():
         try:
@@ -44,6 +40,8 @@ def build(purpose, as_of=None, days=None, client=None, no_sync=False):
             "Missing, explicit null, zero and empty lists are not interchangeable.",
             "Fields-filtered API lists omit nulls: absent fields may be null or unavailable at the source.",
             "Saved workouts are intentions, not evidence of completion.",
+            "Restricted activity stubs do not identify a sport or prove a distinct workout; do not add them to readable copies.",
+            "Gym effort, muscle groups and recovery may need a brief athlete check-in when workout detail is unavailable.",
             "No physiological safety assessment or training prescription is performed by scripts.",
         ],
     }
@@ -54,9 +52,8 @@ def main():
     parser.add_argument("--purpose", required=True, choices=("plan", "report"))
     parser.add_argument("--as-of", help="Explicit local date; otherwise confirmed profile timezone.")
     parser.add_argument("--days", type=int, help="Bounded custom history, default 42 for plan, 3 for report.")
-    parser.add_argument("--no-sync", action="store_true", help="Retrieve evidence without any Intervals upload.")
     args = parser.parse_args()
-    result = build(args.purpose, args.as_of, args.days, no_sync=args.no_sync)
+    result = build(args.purpose, args.as_of, args.days)
     print(json.dumps(result, ensure_ascii=False, allow_nan=False))
     if result["status"] == "partial":
         raise SystemExit(1)

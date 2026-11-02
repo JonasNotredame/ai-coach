@@ -1,14 +1,12 @@
 # Intervals data contract
 
-For optional strength-set evidence, see [OpenGym data](opengym.md).
-
 Verified against the public [OpenAPI specification](https://intervals.icu/api/v1/docs)
-on 2026-10-31; daily steps/upload contracts checked on 2026-11-01.
+on 2026-10-31; wellness and Strava restriction checked on 2026-11-02.
 The retrieval client uses HTTP GET only, Basic auth username `API_KEY`,
 timeouts and no redirects. Errors expose only a controlled message/status,
 not credentials, response bodies or account URLs.
-The separate [completed-gym uploader](intervals-sync.md) is the only explicitly
-enabled write exception; it does not widen this retrieval client.
+Intervals is the only automated source. There are no external write operations,
+background services or connectors in this skill.
 
 | Endpoint | Meaning |
 |---|---|
@@ -30,15 +28,26 @@ Activities: `moving_time`/`elapsed_time` in seconds, `distance` in metres,
 elevation in metres, watts fields in watts, heart rate in beats/minute.
 `icu_training_load`, `icu_intensity` and efficiency are source metrics, not
 script-generated prescriptions. `icu_ftp` is an activity's historical anchor.
-Provider restrictions (including some Strava-synced data) can leave sparse
-records; do not infer absent power, intervals or completion detail.
+Strava-sourced activities may be restricted to ID, start time and source;
+the client labels such stubs with a `restriction`. They do not identify
+sport, duration, effort, gym exercises or sets. Do not count a stub as an
+additional session beside a readable record, or claim a verified match based
+only on nearby timestamps. Missing detail can make total training load unknown.
+Other providers can also restrict access: API readability must be checked,
+not inferred from website visibility or a successful connection.
+See the [Intervals API notice](https://forum.intervals.icu/t/609).
 
 Wellness: `id` is the local record date; `updated` is source update metadata.
 `sleepSecs` is seconds; CTL, ATL and load fields are source modeled metrics.
 `steps` is a daily count; zero, missing and null are distinct. `restingHR` is
-beats/minute; do not replace it with an average/minimum HR. HRV fields retain
+beats/minute; do not replace it with an average/minimum HR. `avgSleepingHR`
+is a separate source daily average in beats/minute, not resting HR or raw
+samples. `spO2` is source oxygen saturation in percent, not a diagnosis.
+HRV fields retain
 their source definition (`hrv` and `hrvSDNN` are not interchangeable). Watch
-support and source/bridge provenance matter; see [watch setup](../docs/watch-data.md).
+support and provenance matter; see [watch setup](../docs/watch-data.md).
+An `updated` timestamp alone does not identify the writer or prove a complete
+export. Daily wellness sync does not supply workout activities or gym sets.
 Other scores remain raw; the OpenAPI numeric schema alone does not establish
 score direction, personal baseline or a meaningful readiness threshold.
 TSB is not in the documented wellness schema. The agent may explain CTL minus

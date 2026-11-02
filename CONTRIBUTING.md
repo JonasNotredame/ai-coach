@@ -32,16 +32,10 @@ installing or packaging the skill does none of them.
 
 ## Third-party boundaries
 
-OpenGym is a separate AGPL-3.0 upstream project; use its official release and
-keep its license/NOTICE. This package contains our connector, not the OpenGym
-application source or images. OpenGym exercise media has separate restrictions,
-including no use as AI input. Do not bundle videos, GIFs or screenshots of those
-assets into ai-coach distributions, test fixtures or AI context.
-
-The public exercise-name cache is downloaded privately from the pinned upstream
-catalogue with source/license notice metadata. It is not included in the skill
-package. Python dependencies retain their own licenses; they are installed
-separately, not vendored into the archive.
+Python dependencies retain their own licenses and are installed separately,
+not vendored into the archive. Optional third-party apps are linked, not
+bundled or installed automatically. Do not add athlete data, APKs, signing keys,
+server backups or exercise media to the distribution.
 
 ## Local validation
 
@@ -52,6 +46,6 @@ PYTHON="${AI_COACH_DATA_DIR:-$HOME/.ai-coach}/venv/bin/python"
 PYTHONDONTWRITEBYTECODE=1 "$PYTHON" -m unittest discover -s tests -v
 ```
 
-Mocked tests cover source distinctions, versioned private saves, routine
-approval/CAS/reconciliation and history preservation. A passing test suite does
-not prove coaching safety or that the agent obeys approval instructions.
+Mocked tests cover read-only source access, missing/restricted evidence,
+versioned private saves and history preservation. A passing test suite does
+not prove coaching safety or model compliance.

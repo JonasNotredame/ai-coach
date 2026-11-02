@@ -1,102 +1,87 @@
 # ai-coach
 
-An agent skill for cycling and strength coaching using your actual training.
-Your calling AI agent reasons; the Python scripts retrieve data, preserve local
-plans and check structure. No script calls a local or hosted model.
+A cycling and strength coaching skill for your AI agent.
+**Intervals.icu is the only automated data source.** The agent does the coaching;
+scripts read evidence and preserve your private profile, memory and local plans.
+No server, Docker, Tailscale or custom phone app is required.
 
-## Install, set up once, then coach
+## 1. Install the skill
 
-1. **Install the skill.** Obtain a fresh, owner-approved `ai-coach.zip` and
-   extract its `ai-coach/` folder into one supported agent's skill directory:
-   `~/.copilot/skills/ai-coach/` for Copilot CLI, or
-   `~/.claude/skills/ai-coach/` for Claude Code. Keep the whole folder, not just
-   `SKILL.md`: its scripts and references are required. Do not overwrite an
-   existing installation.
-2. **Start the setup conversation.** Open your agent and send:
+You need Python 3.10+ on macOS/Linux, an Intervals account and an AI agent with
+skill support, file access and shell tools. A chat-only interface is not enough.
 
-   > Use ai-coach and set it up for me. Check what is already configured,
-   > guide me through private credentials and sharing consent, ask the relevant
-   > onboarding questions, and ask whether I want gym or watch integration.
-   > Ask whether to remember useful context for future sessions. Do not create
-   > a training plan yet.
+Extract an owner-provided, history-free `ai-coach.zip` into **one** location:
 
-   The agent follows [the setup procedure](references/onboarding.md), helps
-   install the private Python runtime with permission, and guides you to enter
-   your own Intervals credentials locally, never in chat. It asks about goals,
-   availability, equipment, limitations, timezone and language rather than
-   requiring a completed profile template.
-3. **Use your coach.** Once the basic setup is verified, ask for a report,
-   your saved plan, or a new weekly plan. Gym/watch connections are optional;
-   their setup includes phone actions the agent cannot perform for you.
-
-You need **Python 3.10+ on macOS/Linux** and a shell-capable agent. This is not
-a chat-only service or a Play Store app. The repository is currently private;
-new users need an owner-provided clean package or authorized access.
-No plugin marketplace or `npx skills` installation path is verified for this
-repository; the folder installation above is the documented route.
-
-**No paid Copilot or Claude subscription?** See the optional
-[OpenCode + OpenRouter setup](docs/opencode-openrouter.md). OpenCode supplies
-the local agent/tools; OpenRouter supplies the selected model. Some models have
-free routes with limits; others are pay-as-you-go. This path is based on official
-documentation, not yet end-to-end verified with ai-coach. Health data passes
-through OpenRouter and the selected model provider, so review privacy before use.
-
-The skill is shared; personal context is not. Each athlete gets their own
-private `~/.ai-coach/` directory (or explicitly selected `AI_COACH_DATA_DIR`).
-With permission, onboarding and later conversations populate a profile and
-compact dated record there. Future agents read those files; they do not need
-this chat. Context is curated, not an unlimited transcript, and GitHub is not
-a backup of personal data.
-
-This install -> setup conversation -> use structure is informed by
-[Matt Pocock's installation guide](https://github.com/mattpocock/skills#installation-30-second-setup).
-ai-coach uses its own instructions and private storage, not his plugin or
-`/setup-matt-pocock-skills` command.
-
-| Capability | Source | Permission |
-|---|---|---|
-| Cycling, wellness, FTP and power zones | Intervals.icu | Read-only |
-| Gym set logs and dated feedback | Optional OpenGym | Read-only |
-| Detailed watch HR, sleep and steps | Optional private Health Connect bridge | Selected read permissions; no health-source or Intervals wellness writes |
-| Completed gym copies on the dashboard | OpenGym -> Intervals.icu | Optional explicit opt-in; create-only sync during gym retrieval |
-| Upcoming local workout plan | Private files | Reversible saves when you ask to plan/adapt |
-| OpenGym routine changes | Separate optional connection | Show the proposal and obtain your approval before each write |
-
-**This is a skill, not a phone app or an autonomous coach service.** It needs a
-shell-capable agent such as GitHub Copilot CLI or Claude Code. OpenGym is the
-separate phone app. Structural checks do not certify physiological safety.
-
-## Start here
-
-You need Python 3.10+ on macOS/Linux, a shell-capable skill-aware agent, and your
-own Intervals.icu athlete ID/API key. Windows is not supported by the current
-file-locking implementation. OpenGym and Docker are optional.
-
-### 1. Get a clean skill copy
-
-Use the history-free `ai-coach.zip` distribution, or an authorized checkout of
-this repository. Do not forward someone else's private data or a full clone
-whose history has not been checked for personal data.
-
-Extract the archive; it contains an `ai-coach/` folder. For global discovery,
-place that folder in **one** agent's skill directory:
-
-| Agent | Skill directory |
+| Agent | Skill folder |
 |---|---|
 | GitHub Copilot CLI | `~/.copilot/skills/ai-coach/` |
 | Claude Code | `~/.claude/skills/ai-coach/` |
+| OpenCode | `~/.config/opencode/skills/ai-coach/` |
 
-Do not overwrite an existing installation with local customizations. These
-paths are examples for an explicit installation, not instructions to create a
-symlink or copy private data. Restart an existing agent session if discovery
-has not refreshed. Other agents need equivalent skill loading and shell tools;
-a chat-only interface cannot execute the scripts.
+Keep the complete folder, including scripts and references. Do not overwrite
+an existing installation with local changes. Restart your agent if needed.
+OpenCode + OpenRouter is an [optional no-subscription route](docs/opencode-openrouter.md);
+it is documented but not end-to-end tested with ai-coach. Free models have limits.
 
-### 2. Install the private Python runtime
+## 2. Ask your agent to set it up
 
-Open a terminal **in the skill folder** (the one containing `SKILL.md`).
-Run these commands there:
+> Use ai-coach and set it up for me. Reuse any existing configuration, guide
+> me through local credentials and sharing consent, and ask about my goals,
+> availability, equipment and limitations. Ask whether to remember useful
+> context for future sessions. Do not create a training plan yet.
+
+The agent follows [onboarding](references/onboarding.md), asks only relevant
+questions and helps install dependencies with your permission.
+You enter your Intervals athlete ID and API key **locally, never in chat**.
+Find them in your Intervals account settings under Developer Settings.
+
+Private data lives in `~/.ai-coach/` or your chosen `AI_COACH_DATA_DIR`.
+The shared skill contains no athlete data. Relevant training, wellness and
+profile facts are sent to the serving AI after your acknowledgment; local
+storage does **not** make hosted AI processing local-only.
+
+## 3. Connect your training and watch to Intervals
+
+Connect recording apps/devices in Intervals settings. Check the actual data:
+being visible on its website does not guarantee availability through its API.
+**Strava-imported activities are restricted**: the coach may see only a start
+time and source, not sport, duration, heart rate or gym detail. Other providers
+can also restrict API access. A stub is not evidence of a separate gym session.
+
+For Samsung/Android wellness, use the optional phone-only route:
+
+**Samsung Health -> Health Connect -> intervals-icu-health-sync -> Intervals.icu**
+
+Follow the [short watch setup](docs/watch-data.md). It syncs daily wellness,
+not workouts, detailed HR samples or gym sets. No connection to your computer
+or private server is needed; the phone uploads directly to Intervals.
+
+Keep using Hevy or another app to log gym progression. Full gym sync is not
+required. If it matters for advice, tell the coach when you trained, muscle
+groups, approximate effort and current soreness. It does not need every set
+for scheduling around rides; exact load progression needs actual set/load evidence.
+There is no Hevy API, CSV importer or routine editor in this skill.
+
+## 4. Use your coach
+
+- "Report on my latest training." Does not change your plan.
+- "Show my plan for the next seven days." Shows saved intentions.
+- "Plan next week around my availability." Saves locally, preserving versions.
+- "Remember that Wednesdays are limited to 20 minutes." Saves useful context privately.
+
+New sessions read your private profile and concise dated record, not another
+agent's chat history. With permission, that context grows as useful facts are
+confirmed. It is not a transcript or a copy of every activity. Back up or
+securely transfer your private directory separately; GitHub does not contain it.
+
+ai-coach never writes to Intervals or another training app. A saved plan is not
+proof of completion, missing recovery data is not good recovery, and structural
+checks do not certify training safety.
+
+## Manual setup and connection check
+
+Normally your agent guides this. To install the runtime manually, run from the
+skill folder. Reuse an existing environment rather than recreating it:
 
 ```bash
 DATA_DIR="${AI_COACH_DATA_DIR:-$HOME/.ai-coach}"
@@ -107,182 +92,38 @@ PYTHON="$DATA_DIR/venv/bin/python"
 "$PYTHON" -m pip install -r requirements.txt
 ```
 
-For an existing installation, reuse its runtime; do not recreate it blindly.
-Dependencies and all private files stay outside the skill folder.
-
-### 3. Enter your own credentials privately
-
-Copy `.env.example` to `$DATA_DIR/.env` **only if that file does not already
-exist**, set its permissions to `600`, and edit it locally:
-
-```text
-INTERVALS_ATHLETE_ID=YOUR_ATHLETE_ID
-INTERVALS_API_KEY=YOUR_API_KEY
-```
-
-Replace both placeholders. Do not paste API keys into chat, command arguments,
-Git, screenshots or a support report. Obtain your API key from your own
-Intervals.icu account settings. Everyone using this skill needs their own
-credentials and private directory.
-
-### 4. Ask the agent to onboard you
-
-For example:
-
-> Use ai-coach and help me get started. Ask about my goals, available training
-> time, equipment and limitations. Do not create a plan until we have enough
-> information.
-
-The agent explains that relevant training/wellness and profile facts will be
-provided to the serving AI, which may be hosted, and asks for your acknowledgment
-before retrieval. It then confirms timezone/language and asks only consequential
-questions. You do **not** need to fill out the whole profile template manually.
-Each athlete must acknowledge sharing separately.
-
-### 5. Use the coach
-
-Try:
-
-- "Report on my latest recorded training." Reports do not change your plan.
-- "Show my plan for the next seven days." This shows saved intentions.
-- "Plan next week around my availability." Local changes preserve previous versions.
-- "Suggest an adjustment to my OpenGym routine." It asks before submitting a change.
-
-From the skill folder, you can also inspect the same allowlisted context:
+Copy `.env.example` to `$DATA_DIR/.env` **only if absent**, set permissions to
+`600`, then edit it locally with your own credentials. Complete consent and
+profile questions through the agent before fetching:
 
 ```bash
 PYTHON="${AI_COACH_DATA_DIR:-$HOME/.ai-coach}/venv/bin/python"
 "$PYTHON" scripts/private.py show
 "$PYTHON" scripts/context.py --purpose report
-"$PYTHON" scripts/plan.py show
 ```
 
-Set `PYTHON` again in each new shell. Do not substitute raw API dumps for these
-outputs. Reports retrieve three local days; planning retrieves six weeks of
-activity/wellness plus relevant saved intentions and a compact coaching record.
-Unknown timezone needs confirmation or an agreed `--as-of YYYY-MM-DD`.
-Missing/null, zero, empty results, old evidence and fetch errors remain distinct.
-A saved plan or routine is **not completed training**.
+Reports fetch three local days; plans fetch six weeks of activity/wellness
+and current power settings. Unknown timezone requires confirmation or an
+agreed `--as-of YYYY-MM-DD`. Errors, empty histories and missing values stay
+distinct. See [data semantics](references/data.md) if a field is unclear.
 
-## Full gym and watch setup at a glance
+## Maintain or share
 
-The basic coach above needs no always-running server. For gym and watch
-integration, follow this order; both can reuse one awake server and its private
-Tailscale connection:
-
-1. Complete the skill installation, private credentials and conversational
-   onboarding above.
-2. Follow [OpenGym setup](docs/opengym-setup.md): deploy or reuse its server,
-   connect the phone, sync your own profile and configure coach evidence access.
-3. Optionally pair the separate routine editor and explicitly enable completed
-   gym uploads to Intervals. Routine edits still need approval of each proposal.
-4. Follow [watch setup](docs/watch-data.md): Samsung Health shares selected watch
-   data into Health Connect; add the private receiver to the existing server.
-5. Download/install the signed AI Coach Health APK, pair it once, grant read
-   permissions and tap **Sync now**.
-6. Verify actual gym logs and timestamped watch records, not just connected
-   accounts or healthy servers. Missing categories stay missing.
-
-For this Android/Samsung setup, the phone needs **OpenGym, Tailscale, Samsung
-Health, Health Connect and AI Coach Health**. Health Connect is built into
-Android 14+; otherwise it needs an available app/provider. No separate
-Samsung Health -> Intervals wellness sync is required.
-The APK and the skill are separate installations; the source-only skill
-package does not contain a compiled APK.
-
-## Optional: gym logging with OpenGym
-
-Use the unmodified [OpenGym app](https://github.com/DuarteSantos8/openGym).
-No fork is required. The connector is verified against **v1.4.3**; version
-changes may need contract checks. Keep its built-in AI coach disabled if this
-skill supplies the coaching reasoning.
-
-Follow [OpenGym setup](docs/opengym-setup.md) for a reproducible private server,
-phone access, syncing and read-only connection. Routine editing is a separate,
-optional step with hidden pairing-code entry and per-proposal approval:
-[routine workflow](references/opengym-routines.md).
-
-You can log offline on your phone. An awake server is required for sync, and
-the coach cannot see unsynced phone changes. No cloud hosting, VPN installation,
-public tunnel or paid account is created by installing this skill.
-
-For completed gym sessions on your Intervals dashboard, explicitly enable
-[create-only completed-workout sync](references/intervals-sync.md). It runs when
-gym data is retrieved, including reports; it is not a background scheduler.
-Overlapping watch recordings and uncertain uploads need review, not blind retries.
-No other Intervals write surface is enabled.
-
-## Optional: watch evidence with Health Connect
-
-For Android watch data, follow the single [private Health Connect bridge setup](docs/watch-data.md).
-It uses an optional Android reader and the existing Tailscale connection, with
-one pairing flow and explicit statuses. The coach can read richer HR/sleep/step
-records privately; source resting HR/HRV must actually exist. No separate
-Samsung Health -> Intervals wellness sync is required for this coaching setup.
-The bridge does not publish wellness to Intervals. Recovery is not a guaranteed
-device score.
-
-## What stays private
-
-Private storage defaults to `~/.ai-coach/`; set `AI_COACH_DATA_DIR` to use a
-different directory outside the skill. It contains credentials, confirmed
-profile, plan, compact record, sharing acknowledgment, connection files,
-proposals, backups and versions. OpenGym has its own private server data.
-Another agent can reuse this context by loading the skill and the same private
-data directory. The repository is not a backup of that memory, and a new
-machine needs a separate private-data transfer/backup. The compact record keeps
-selected relevant context, not the whole conversation.
-
-Never share those folders or copy them into the repository. Gitignore is only
-an accidental-addition guard: it does not remove previously tracked history or
-make hosted AI use local-only. A history-free package excludes private files;
-it is not a substitute for checking anything you manually add to it.
-
-Read [onboarding](references/onboarding.md) for versioned profile/consent/record
-commands, [migration](docs/migration.md) for an existing personal checkout, and
-[design](docs/design.md) for the coaching boundaries. Do not run migration or
-private cleanup just because you downloaded the skill.
-
-## Share or contribute
-
-Generate a fresh history-free package from reviewed source:
-
-```bash
-python3 scripts/package.py --output /OUTSIDE/THE/REPO/ai-coach.zip
-```
-
-The command uses a fixed public-file allowlist, refuses symlink inputs and an
-existing output, and includes a SHA-256 file manifest. It does not include Git
-history, credentials, profiles, training logs, private deployment configuration,
-venvs or exercise media. It packages current source, including uncommitted
-changes; review it before sharing. Do not send a full repository archive from
-your private working directory.
-
-No general redistribution license is granted at present. Repository access is
-by owner permission; see [contributing](CONTRIBUTING.md) for the PR workflow,
-main-branch protection and third-party licensing boundaries. A clean package
-does not itself grant additional rights.
-
-## Checks and troubleshooting
+Run synthetic tests and export a clean package:
 
 ```bash
 PYTHON="${AI_COACH_DATA_DIR:-$HOME/.ai-coach}/venv/bin/python"
 PYTHONDONTWRITEBYTECODE=1 "$PYTHON" -m unittest discover -s tests -v
+"$PYTHON" scripts/package.py --output /OUTSIDE/THE/REPO/ai-coach.zip
 ```
 
-Tests use synthetic temporary private directories and mocked API responses,
-not athlete fixtures. They validate I/O and coaching contracts, not a model's
-judgment or training safety.
+The package excludes private files and Git history. Older repository history
+has not been certified free of personal data; do not share a full clone as
+a clean distribution. Access/redistribution requires the owner's permission.
+See [contributing](CONTRIBUTING.md), [design](docs/design.md) and
+[legacy migration](docs/migration.md) only when needed.
 
-| Problem | First check |
-|---|---|
-| Skill not discovered | Correct skill folder; refresh the agent session |
-| Missing credentials | Private `.env`, own athlete ID and API key |
-| Sharing acknowledgment required | Complete onboarding; do not bypass consent |
-| Timezone unknown | Confirm your IANA timezone with the agent |
-| OpenGym `not_synced` | Connect/sync the intended profile; not proof of no training |
-| Private HTTPS URL fails on Mac | A Docker Tailscale server does not connect the Mac browser; see the setup guide |
-| Routine conflict or uncertain write | Read/reconcile first; do not retry or overwrite blindly |
-| Completed gym upload needs review | Inspect `intervals_sync` reasons; preserve ledger and existing activities |
-| Watch evidence missing | Confirm watch -> phone -> Health Connect sharing and companion read permissions |
-| Private watch bridge missing | `health.py status`, phone permissions, Tailscale and actual capture date |
+Upgrading from the former gym/watch connectors? Their private data, versions,
+signing files and deployed services are not deleted by this source cleanup.
+Old connector configuration is ignored. Stopping services or removing their
+private storage is a separate, explicitly authorized operation.
