@@ -109,6 +109,53 @@ class PrivateCase(unittest.TestCase):
         delete.assert_not_called()
         self.assertEqual(before, {p.name: p.read_bytes() for p in self.root.iterdir()})
 
+    def test_direction_and_response_notes_use_existing_versioned_record(self):
+        direction = {"kind": "decision", "date": "2026-10-25",
+                     "valid_until": "2026-11-08",
+                     "text": "Agreed focus: endurance while maintaining strength. Review 2026-11-01; "
+                             "compare completed rides and tolerance. Later weeks provisional."}
+        response = {"kind": "feedback", "date": "2026-10-30",
+                    "valid_until": "2026-10-30",
+                    "text": "Synthetic a1: athlete reports snack tolerated on easy indoor ride; "
+                            "better feeling than outdoor intervals is not proof of cause."}
+        for value in (direction, response):
+            private.validate_record(value)
+        first = storage.save("record.json", json.dumps([direction]).encode(), "missing",
+                             "Synthetic agreed direction")
+        storage.save("record.json", json.dumps([direction, response]).encode(),
+                     first["base_sha"], "Synthetic dated fueling response")
+        before = (self.root / "record.json").read_bytes()
+        result = context.build("report", "2026-10-31", client=self.client())
+        entries = result["coaching_record"]["entries"]
+        self.assertEqual(entries[0]["text"], direction["text"])
+        self.assertFalse(entries[0]["expired"])
+        self.assertTrue(entries[1]["expired"])
+        self.assertTrue(entries[1]["historical"])
+        self.assertEqual((self.root / "record.json").read_bytes(), before)
+        self.assertFalse((self.root / "plan.json").exists())
+        self.assertEqual(len(storage.versions("record.json")), 2)
+        self.assertNotIn("response_score", json.dumps(result))
+
+    def test_food_preferences_and_expired_direction_remain_context_not_prescriptions(self):
+        facts = {"timezone": "UTC", "preferences": ["Plant-based meals; no food diary wanted"],
+                 "limitations": ["Athlete-confirmed nut allergy"], "confirmed_at": "2026-10-31"}
+        private.validate_profile(facts)
+        self.write("profile.yaml", yaml.safe_dump(facts))
+        direction = {"kind": "decision", "date": "2026-10-01", "valid_until": "2026-10-29",
+                     "text": "Synthetic prior focus; review needed before continuing."}
+        self.write("record.json", json.dumps([direction]))
+        before = {p.name: p.read_bytes() for p in self.root.iterdir()}
+        client = self.client(wellness_values=[{"id": "2026-10-31",
+                                              "calories": 1800, "carbohydrates": 200}])
+        result = context.build("report", "2026-10-31", client=client)
+        self.assertEqual(result["profile"]["facts"]["preferences"], facts["preferences"])
+        self.assertEqual(result["profile"]["facts"]["limitations"], facts["limitations"])
+        self.assertTrue(result["coaching_record"]["entries"][0]["expired"])
+        self.assertEqual(set(result["sources"]), {"activities", "wellness", "power_profile"})
+        self.assertNotIn("calories", result["sources"]["wellness"]["records"][0]["data"])
+        self.assertNotIn("carbohydrates", result["sources"]["wellness"]["records"][0]["data"])
+        self.assertEqual(before, {p.name: p.read_bytes() for p in self.root.iterdir()})
+
     def test_strava_stub_is_explicitly_restricted_and_not_a_gym_session(self):
         client = self.client(activity_values=[
             {"id": "stub", "source": "STRAVA", "start_date_local": "2026-10-31T12:00:00",

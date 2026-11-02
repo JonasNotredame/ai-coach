@@ -58,6 +58,9 @@ The phone sync adds daily health measurements, not gym sets, reps or weights.
 | Review a session | "How was my last ride?" |
 | See your plan | "What's planned for this week?" |
 | Make a plan | "Plan next week around my availability." |
+| Work towards a goal | "Help me choose a focus for the coming weeks and when to review it." |
+| Fuel a session | "What could I eat before and during my long ride?" |
+| Learn what works | "Compare my recent sessions and feedback. What seems to suit me?" |
 | Adjust training | "I slept badly and work is busy. Can we change today's session?" |
 | Remember a preference | "Remember that Wednesdays are limited to 20 minutes." |
 | Leave a session comment | "Add a comment to that workout: felt weak during 3x10." |
@@ -65,3 +68,6 @@ The phone sync adds daily health measurements, not gym sets, reps or weights.
 Plans are saved locally, with previous versions kept. Reviewing a session
 doesn't change your plan. A comment goes to Intervals only after you approve
 its exact text and target session.
+
+Food tracking is optional. The coach can work with what you tell it about meals,
+fueling and how you felt; no food-app connection or calorie logging is needed.

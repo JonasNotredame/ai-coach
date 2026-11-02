@@ -86,6 +86,7 @@ Use these as conversation starters, not a form that must be completed:
 | Preferences and limits | What do they like, dislike or need to avoid? |
 | Life demands | Are work, family, travel or sleep affecting training right now? Ask about the effect, not private life details. |
 | Location and language | Confirm timezone and preferred language. |
+| Fueling, when relevant | Food preferences, allergies/restrictions, stomach tolerance and practical eating/drinking constraints. No compulsory food diary or weight-loss goal. |
 
 Ask only what could change the advice. Do not invent a fitness level, a goal
 or a weekly schedule. Unknown fields stay null/omitted; an empty list means
@@ -95,6 +96,12 @@ do not duplicate those in the profile.
 If `show` flags an old profile for confirmation, use `private.py candidates`
 after consent to read its proposed facts. Confirm them before use, especially
 availability. An old weekday workout is not a permanent commitment.
+
+Do not add a full nutrition interview to every setup. Use
+[nutrition guidance](nutrition.md) when needed. When planning is requested,
+agree a [longer-term focus and checkpoint](planning.md#longer-term-direction)
+and ask which past approaches have worked or caused problems. Setup alone
+still does not create that plan or direction.
 
 ## Save the profile
 
@@ -140,6 +147,13 @@ snapshots show the latest 30. To undo a local change, use
 `private.py restore FILE VERSION --base-sha SHA --reason "REASON"`.
 If a revision changed, reload and reconcile rather than overwrite it.
 Remove only the temporary input files you created.
+
+Use the same record for an agreed training direction and
+[dated response observations](coaching.md#learn-from-the-athletes-response).
+Direction and review decisions use `decision`; session/fueling outcomes use
+`feedback` with expiry. Keep confirmed food preferences in `preferences` and
+relevant allergies/restrictions in `limitations`, not new profile fields.
+These notes do not authorize a food-app connection or external writes.
 
 Run `private.py tidy --reason "REASON"` only for an explicit private-data cleanup
 request. It keeps previous files, preserves imported candidates and leaves

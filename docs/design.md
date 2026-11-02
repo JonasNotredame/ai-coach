@@ -54,6 +54,17 @@ current relevant science without sending private athlete details to public
 search. See [coaching guidance](../references/coaching.md). These are agent
 instructions, not scripted coaching analysis or a guarantee of compliance.
 
+Fueling advice is conversational; there is no food-app connector or automated
+nutrition reader. Food tracking and calorie targets are not required.
+[Nutrition guidance](../references/nutrition.md) covers practical intake,
+tolerance, uncertainty and referral boundaries.
+
+Longer-term direction and review checkpoints use the existing private decision
+record, while detailed workouts stay in the local plan. Dated response feedback
+can inform tentative patterns, not automatic causal conclusions or permanent
+athlete scores. Both use the existing consent, memory and revision rules;
+no new private schema or automatic reminder service is introduced.
+
 ## Keep setup small
 
 Clone the repository into the chosen AI CLI's skill folder, open the agent and

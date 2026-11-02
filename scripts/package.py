@@ -18,7 +18,7 @@ FILES = (
     "references/cycling.md", "references/data.md", "references/glossary.md",
     "references/onboarding.md", "references/planning.md",
     "references/recovery.md", "references/strength.md",
-    "references/coaching.md", "references/notes.md",
+    "references/coaching.md", "references/notes.md", "references/nutrition.md",
     "scripts/config.py", "scripts/context.py", "scripts/intervals.py",
     "scripts/migrate.py", "scripts/notes.py",
     "scripts/package.py", "scripts/plan.py", "scripts/private.py",

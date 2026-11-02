@@ -1,6 +1,6 @@
 ---
 name: ai-coach
-description: Evidence-aware cycling and strength coaching using Intervals.icu as the only automated source, athlete check-ins and a private profile and coaching record. Use for training reports, recovery/form questions, onboarding, or planning/adapting cycling and gym workouts, even without an explicit request for a training plan.
+description: Evidence-aware cycling, strength and fueling coaching using Intervals.icu as the only automated athlete source and private conversational context. Use for training reports, recovery, nutrition around training, long-term direction, learning from training response, onboarding, or planning/adapting cycling and gym workouts, even without an explicit request for a plan.
 compatibility: Requires a shell-capable agent, Python 3.10+ on macOS/Linux, and the dependencies in requirements.txt. Intervals access requires athlete credentials and explicit training/wellness sharing acknowledgment.
 ---
 
@@ -11,7 +11,8 @@ validate data; they do not call a model, diagnose, score readiness or prescribe
 training. Structural validity does **not** establish physiological safety.
 Follow [onboarding](references/onboarding.md) for a new or legacy profile.
 Use [coaching guidance](references/coaching.md) for subjective/life context,
-session/week/recovery/progress reviews and relevant current-science research.
+session/week/recovery/progress reviews, learning from response and relevant research.
+Use [nutrition](references/nutrition.md) for fueling and everyday eating questions.
 For setup/discovery see [README](README.md).
 
 ## First use or a setup request
@@ -135,6 +136,19 @@ because a report/advice was requested.
 An explicit request or recorded preference to remember relevant user-supplied
 context permits only that narrow persistence, not changes to workouts.
 
+## Fueling and learning over time
+
+Give practical before/during/after training and everyday nutrition support,
+without mandatory food logging, calorie targets or an assumed weight-loss goal.
+Follow [nutrition](references/nutrition.md); no food-app sync is implemented.
+Do not treat device calories as an exact amount to eat back.
+
+Use the [response-learning loop](references/coaching.md#learn-from-the-athletes-response)
+to connect completed work and dated feedback to the next decision. Keep athlete
+observations separate from tentative explanations; a single session does not
+establish a cause or permanent personal rule. Historical feedback is not today's
+recovery. Retain concise evidence only with memory permission, not whole food logs.
+
 ## Optional session feedback in Intervals
 
 Follow [activity comments](references/notes.md) only when a remote note is
@@ -173,8 +187,9 @@ Read [planning](references/planning.md) and only the relevant
 2. Compare completed work with saved intentions and recent recovery evidence.
    Ask a short sleep/fatigue/soreness/illness-or-pain check-in only when missing
    evidence could change advice. A normal TSB cannot dismiss fatigue or pain.
-3. Draft seven detailed local days by default, fitting real availability and
-   equipment. Give only provisional longer-term direction. Progression may
+3. Use or agree a [longer-term focus and review checkpoint](references/planning.md#longer-term-direction),
+   then draft seven detailed local days fitting real availability and equipment.
+   Later weeks remain provisional, not fixed workouts. Progression may
    mean maintenance, deload, taper or less work; do not compensate blindly
    for missed workouts or increase every session.
 4. Check structure and independently review appropriateness/uncertainty.
