@@ -8,6 +8,9 @@ the agents below with file and terminal access.
 
 ## 1. Install the skill
 
+Don't have a Copilot or Claude subscription?
+[Set up OpenCode with OpenRouter](docs/opencode-openrouter.md).
+
 Run the command for your agent in a terminal. If you have already installed
 ai-coach, skip this step. You need repository access if it is private.
 
@@ -63,5 +66,4 @@ Plans are saved locally, with previous versions kept. Reviewing a session
 doesn't change your plan. A comment goes to Intervals only after you approve
 its exact text and target session.
 
-Need more help? See [manual setup](references/onboarding.md#local-python-setup)
-or [OpenCode with OpenRouter](docs/opencode-openrouter.md).
+Need more help? See [manual setup](references/onboarding.md#local-python-setup).
