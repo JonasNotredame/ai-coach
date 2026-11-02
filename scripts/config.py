@@ -13,7 +13,7 @@ SKILL_ROOT = Path(__file__).resolve().parent.parent
 VALID_WORKOUT_TYPES = {"Ride", "WeightTraining", "Rest"}
 PROFILE_FIELDS = {
     "goals", "events", "availability", "equipment", "preferences", "limitations",
-    "timezone", "language", "confirmed_at",
+    "timezone", "language", "confirmed_at", "background",
 }
 
 

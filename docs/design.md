@@ -11,6 +11,12 @@ settings through HTTP GET only. No activities, plans, routines, settings or
 wellness are written externally. Reports are read-only; planning/adaptation
 requests permit explained, reversible **local** plan saves.
 
+The sole external write exception is an exactly approved activity comment:
+one proposal bound to target/text/account and revision, one POST, then read-back.
+No descriptions or existing comments are edited. Uncertain outcomes block
+resends; reconciliation is GET-only. Approval is obtained conversationally,
+not proven merely by passing a SHA. See [notes](../references/notes.md).
+
 Provider restrictions stay visible. A Strava stub does not reveal what happened
 or establish an additional workout. Daily wellness is not raw watch coverage.
 Missing/null, zero, empty responses, stale evidence and errors stay distinct.
@@ -26,19 +32,27 @@ effort, muscle groups and recovery; precise load progression needs real evidence
 `AI_COACH_DATA_DIR` defaults to `~/.ai-coach/`, outside the skill. It contains:
 
 - credentials and explicit serving-AI sharing acknowledgment;
-- confirmed goals, availability, equipment, preferences and limitations;
+- confirmed goals, experience, availability, equipment, preferences and limitations;
 - saved intentions and a compact dated coaching record;
-- previous versions and legacy import archives.
+- previous versions and legacy import archives;
+- exact activity-comment proposals and attempt state, when used.
 
 Profiles do not duplicate Intervals history. Old candidate facts need confirmation;
 old recovery reports are not current symptoms. With explicit memory permission,
 useful confirmed context persists across agents, not entire chat transcripts.
 Revision checks prevent silent overwrites; previous versions support undo.
+This local undo does not remove a remotely posted comment.
 Migration preserves source history and legacy plan meaning.
 
 Relevant data may reach a hosted AI after acknowledgment. Allowlisted outputs
 exclude credentials, GPS and unrelated account fields. Gitignore and local
 storage are not a promise of local-only inference.
+
+Progressive onboarding, subjective feedback and relevant life demands guide
+personalisation. Reviews use dated, comparable evidence; research checks
+current relevant science without sending private athlete details to public
+search. See [coaching guidance](../references/coaching.md). These are agent
+instructions, not scripted coaching analysis or a guarantee of compliance.
 
 ## Keep setup small
 

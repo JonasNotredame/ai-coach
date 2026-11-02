@@ -24,7 +24,10 @@ WELLNESS_FIELDS = (
     "avgSleepingHR", "spO2",
 )
 POWER_FIELDS = ("types", "ftp", "indoor_ftp", "power_zones", "power_zone_names")
-DETAIL_FIELDS = ACTIVITY_FIELDS + ("icu_power_zones", "icu_hr_zones", "icu_zone_times")
+INTERVAL_FIELDS = (
+    "id", "type", "start_time", "end_time", "moving_time", "elapsed_time",
+    "average_watts", "weighted_average_watts", "average_heartrate", "average_cadence",
+)
 
 
 def require_consent():
@@ -67,6 +70,21 @@ def activity_record(data):
             "This stub does not establish sport, duration, effort or a separate session."
         )
     return record
+
+
+def activity_id(value):
+    if not isinstance(value, str) or not value or not all(c.isalnum() or c in "_-" for c in value):
+        raise DataError("Invalid activity identifier.")
+    return value
+
+
+def bounded(values, limit):
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 100:
+        raise DataError("Record limit must be 1-100.")
+    if not isinstance(values, list):
+        raise DataError("Unexpected record-list response.")
+    return {"status": "ok" if values else "empty", "records": values[:limit],
+            "omitted_items": max(0, len(values) - limit)}
 
 
 class Client:
@@ -154,8 +172,7 @@ class Client:
                 "power_zones_semantics": "Standard zones: cumulative upper bounds as percent of FTP; custom zones are not included."}
 
     def activity(self, identifier):
-        if not identifier or not all(c.isalnum() or c in "_-" for c in identifier):
-            raise DataError("Invalid activity identifier.")
+        activity_id(identifier)
         data = self.get(f"/activity/{identifier}", {"intervals": "false"})
         base = activity_record(data)
         for field in ("icu_power_zones", "icu_hr_zones"):
@@ -176,6 +193,47 @@ class Client:
             base["missing_fields"].append("icu_zone_times")
         return {"status": "ok", "record": base}
 
+    def intervals(self, identifier, limit=50):
+        activity_id(identifier)
+        bounded([], limit)
+        data = self.get(f"/activity/{identifier}/intervals")
+        if not isinstance(data, dict):
+            raise DataError("Unexpected interval response.")
+        if data.get("icu_intervals") is None:
+            return {"status": "missing", "records": [], "omitted_items": 0}
+        result = bounded(data["icu_intervals"], limit)
+        result["records"] = [project(item, INTERVAL_FIELDS) for item in result["records"]]
+        result["total_items"] = len(data["icu_intervals"])
+        return result
+
+    def comments(self, identifier, limit=20, since_id=None):
+        activity_id(identifier)
+        bounded([], limit)
+        params = {"limit": limit + 1}
+        if since_id is not None:
+            if isinstance(since_id, bool) or not isinstance(since_id, int) or since_id < 0:
+                raise DataError("Invalid comment cursor.")
+            params["sinceId"] = since_id
+        values = self.get(f"/activity/{identifier}/messages", params)
+        result = bounded(values, limit)
+        result["has_more"] = len(values) > limit
+        result["total_items"] = None  # The endpoint does not supply a total.
+        result["records"] = []
+        for item in values[:limit]:
+            record = project(item, ("id", "created", "type", "content", "deleted"))
+            author = item.get("athlete_id")
+            record["author_is_athlete"] = (
+                author == self.athlete if isinstance(author, str) and self.athlete != "0" else None
+            )
+            text = record["data"].get("content")
+            if text is not None and not isinstance(text, str):
+                raise DataError("Unexpected comment text.")
+            if text is not None:
+                record["omitted_characters"] = max(0, len(text) - 2000)
+                record["data"]["content"] = text[:2000]
+            result["records"].append(record)
+        return result
+
 
 def window(days, end=None, maximum=84):
     if days < 1 or days > maximum:
@@ -194,6 +252,10 @@ def main():
     sub.add_parser("power-profile")
     detail = sub.add_parser("activity")
     detail.add_argument("id")
+    for name in ("intervals", "comments"):
+        command = sub.add_parser(name)
+        command.add_argument("id")
+        command.add_argument("--limit", type=int, default=50 if name == "intervals" else 20)
     args = parser.parse_args()
     client = Client()
     if args.command in ("activities", "wellness"):
@@ -201,6 +263,8 @@ def main():
         result = getattr(client, args.command)(oldest, newest)
     elif args.command == "activity":
         result = client.activity(args.id)
+    elif args.command in ("intervals", "comments"):
+        result = getattr(client, args.command)(args.id, args.limit)
     else:
         result = client.power_profile()
     return {"fetched_at": utc_now(), "source": "Intervals.icu", **result}

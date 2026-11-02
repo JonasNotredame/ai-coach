@@ -22,6 +22,11 @@ already provided for the relevant day. Treat subjective fatigue or symptoms
 as important even with a "normal" TSB. CTL/ATL/TSB reflect modeled load, not
 a definitive readiness verdict or diagnosis.
 
+Consider reported life stress, travel, shift work and sleep opportunity when
+relevant; training load alone does not capture them. Ask about what changes
+training capacity, not private life details. Do not prescribe catch-up work
+because a demanding week reduced training. See [coaching guidance](coaching.md).
+
 Do not diagnose, promise safety or assert that any model is reliable. When
 symptoms are concerning, recommend reducing/stopping the relevant exertion
 and getting appropriate professional help rather than trying to prove safety

@@ -25,7 +25,7 @@ CANDIDATE_FIELDS = {
 def validate_profile(value):
     if not isinstance(value, dict) or set(value) - PROFILE_FIELDS:
         raise DataError("Use only documented profile fields; no Intervals metrics or credentials.")
-    for key in ("equipment", "preferences", "limitations"):
+    for key in ("equipment", "preferences", "limitations", "background"):
         items = value.get(key)
         if items is not None and (not isinstance(items, list) or not all(isinstance(v, str) for v in items)):
             raise DataError(f"{key} must be a list of text facts or null.")
@@ -151,7 +151,7 @@ def tidy(reason):
     normalized = {
         "goals": None, "events": None, "availability": {}, "equipment": None,
         "preferences": None, "limitations": None, "timezone": None,
-        "language": None, "confirmed_at": None,
+        "language": None, "confirmed_at": None, "background": None,
         **current["facts"],
     }
     validate_profile(normalized)

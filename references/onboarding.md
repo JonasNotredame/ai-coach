@@ -2,7 +2,8 @@
 
 Intervals is the only automated source. Optional
 [phone wellness sync](../docs/watch-data.md) feeds it directly; ai-coach does
-not deploy gym/watch services or write to external applications.
+not deploy gym/watch services. Its only external write is an optional,
+[exactly approved activity comment](notes.md), separate from onboarding.
 
 ## First-use setup procedure
 
@@ -36,7 +37,7 @@ conversation, not a new skill or a required slash command.
    Explain restricted Strava stubs and missing gym detail. Ask about gym work
    only when it affects advice; app logging does not require full set syncing.
    Offer the optional [phone wellness guide](../docs/watch-data.md) if needed,
-   explaining that it writes to Intervals independently of the read-only skill.
+   explaining that it writes wellness independently of this skill's retrieval.
 7. After sharing consent, verify a bounded combined report snapshot with
    `context.py --purpose report`. Distinguish errors, empty histories and
    restricted records. Summarize readable evidence, missing information and
@@ -71,6 +72,12 @@ Interview in small conversational steps, not a mandatory form:
 - Which days/time windows and maximum minutes are realistically available?
   Ask whether a fixed commitment is a real constraint or just an old habit.
 - What equipment is available? What preferences and limitations change choices?
+- What relevant cycling/strength experience, past responses, enjoyment and
+  confidence should shape the approach? Ask progressively when useful, not
+  for a mandatory fitness label or a complete training biography.
+- Do work/family demands, stress, travel or shift work change usable time or
+  recovery right now? Ask about training consequences, not unnecessary private
+  details. Distinguish durable constraints from temporary circumstances.
 - Confirm timezone and language, rather than assume from the machine.
 
 Intervals supplies activities, recorded wellness and power anchors. Do not copy
@@ -90,7 +97,9 @@ read a specific archived profile field only if needed and relevant, never `.env`
 
 Save the confirmed profile as a full JSON object in a private input file, using
 the anonymous template's schema. `confirmed_at` is the local confirmation date.
-Optional goals use description/priority/date; events use name/date/priority;
+Optional `background` is a list of confirmed experience/context facts.
+Do not duplicate completed activity history there. Goals use
+description/priority/date; events use name/date/priority;
 availability entries use max_minutes/windows/fixed_commitments. All confirmed
 facts may remain incomplete. Replace the profile using its latest SHA:
 
@@ -127,8 +136,9 @@ loading their whole history. Profile, record and consent each support
 Delete only the specific temporary input files you created when done.
 Report/advice alone never changes profile/plan/record merely because missing
 facts are noticed. Explicit memory permission above permits only confirmed
-context persistence, not plan changes. Intervals remains read-only regardless
-of old connector/upload configuration or earlier permissions.
+context persistence, not plan changes or external comments. Only the separate
+exact-approval comment workflow permits an Intervals write; old connector/upload
+configuration or earlier permissions never authorize it.
 
 An explicit cleanup request permits `private.py tidy --reason "REASON"`:
 normalize the active profile schema, preserve useful imported facts as candidates,

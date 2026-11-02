@@ -10,6 +10,8 @@ availability: {}
 # monday: {max_minutes: null, windows: null, fixed_commitments: null}
 # Use monday through sunday. max_minutes: 0 explicitly means unavailable.
 equipment: null
+# Optional confirmed training experience/context, not duplicated activity history.
+background: null
 preferences: null
 limitations: null
 timezone: null

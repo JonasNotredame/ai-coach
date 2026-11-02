@@ -39,6 +39,7 @@ If data is missing, check the same category and date in Samsung Health, then
 Health Connect, then Intervals. Enable the relevant permission or sync group
 at the failing step. Do not delete existing history or fabricate missing values.
 
-The app's Intervals writes are separate from ai-coach, which remains read-only.
+The app's wellness writes are separate from ai-coach's read-only retrieval
+and its optional, exactly approved activity comments.
 There is no need to run both this route and the former custom watch bridge.
 Removing old services or their private data requires separate approval.

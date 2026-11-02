@@ -15,6 +15,8 @@ Fit sessions within confirmed day/time limits, equipment and real commitments.
 Missing weekdays are unknown, not free. Zero minutes means unavailable. An
 explicit fixed event is a constraint; a former workout pattern is not. If essential
 availability is unknown, ask rather than silently save sessions on those days.
+Account for current life demands and subjective tolerance, not only the
+calendar's empty slots; an available hour is not proof of recovery capacity.
 
 Justify progression with tolerated **completed** duration, intensity, strength
 loads and feedback. Change one meaningful stressor at a time when useful.
@@ -30,5 +32,7 @@ force rest or authorize intensity.
 
 A planning/adaptation request permits explained local mutations. Preserve the
 previous file, check revision hashes, and show the result. An advice/report request
-permits no mutations. Never publish a workout to Intervals. Save compact agreed
-change reasons and relevant feedback, not duplicate API histories.
+permits no plan mutations. Narrowly authorized memory and separately approved
+activity comments are independent permissions. Never publish a workout to
+Intervals. Save compact agreed change reasons and relevant feedback, not
+duplicate API histories.

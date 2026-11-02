@@ -65,18 +65,26 @@ There is no Hevy API, CSV importer or routine editor in this skill.
 ## 4. Use your coach
 
 - "Report on my latest training." Does not change your plan.
+- "Review this week, including how training felt and work stress."
 - "Show my plan for the next seven days." Shows saved intentions.
 - "Plan next week around my availability." Saves locally, preserving versions.
 - "Remember that Wednesdays are limited to 20 minutes." Saves useful context privately.
+- "Add a comment to that session: felt weak during 3x10." Shows the exact target/text for approval first.
 
 New sessions read your private profile and concise dated record, not another
 agent's chat history. With permission, that context grows as useful facts are
 confirmed. It is not a transcript or a copy of every activity. Back up or
 securely transfer your private directory separately; GitHub does not contain it.
 
-ai-coach never writes to Intervals or another training app. A saved plan is not
-proof of completion, missing recovery data is not good recovery, and structural
-checks do not certify training safety.
+The coach builds on your goals, experience, preferences and relevant life
+constraints, not a standard athlete template. For substantive training/recovery
+questions it checks current scientific evidence when browsing is available and
+cites sources; it says when it cannot check.
+
+The only external write is an [explicitly approved session comment](references/notes.md)
+in Intervals. No workout uploads, plan publishing or description edits.
+A saved plan is not proof of completion, missing recovery data is not good
+recovery, and structural checks do not certify training safety.
 
 ## Manual setup and connection check
 

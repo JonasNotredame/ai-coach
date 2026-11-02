@@ -46,6 +46,8 @@ PYTHON="${AI_COACH_DATA_DIR:-$HOME/.ai-coach}/venv/bin/python"
 PYTHONDONTWRITEBYTECODE=1 "$PYTHON" -m unittest discover -s tests -v
 ```
 
-Mocked tests cover read-only source access, missing/restricted evidence,
-versioned private saves and history preservation. A passing test suite does
-not prove coaching safety or model compliance.
+Mocked tests cover read-only retrieval, missing/restricted evidence, bounded
+detail, versioned private saves, history preservation, and exact-approved
+comment targets, duplicate prevention and uncertain-send reconciliation.
+Never post a real test comment without exact athlete approval. A passing test
+suite does not prove coaching safety or model compliance.

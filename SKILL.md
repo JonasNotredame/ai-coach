@@ -10,6 +10,8 @@ You supply all coaching reasoning. Scripts retrieve, store and structurally
 validate data; they do not call a model, diagnose, score readiness or prescribe
 training. Structural validity does **not** establish physiological safety.
 Follow [onboarding](references/onboarding.md) for a new or legacy profile.
+Use [coaching guidance](references/coaching.md) for subjective/life context,
+session/week/recovery/progress reviews and relevant current-science research.
 For setup/discovery see [README](README.md).
 
 ## First use or a setup request
@@ -29,8 +31,9 @@ agent's installation merely because setup was requested.
 
 - Intervals.icu is authoritative for completed activities, recorded wellness,
   FTP and standard power zones, insofar as its API exposes them.
-  It is the only automated source. All external access is read-only: never
-  upload activities, publish plans, edit routines/settings or write wellness.
+  It is the only automated source. Retrieval is read-only. The sole write
+  exception is an [exactly approved activity comment](references/notes.md):
+  never upload activities, publish plans, edit routines/settings or write wellness.
   A saved workout is an intention, not proof it happened.
 - Keep credentials and unrelated account fields out of prompts, outputs and
   artifacts. Use the scripts' allowlisted outputs, not raw API responses or
@@ -93,13 +96,16 @@ Fetch only bounded additional evidence that could change the answer:
 
 ```bash
 "$PYTHON" scripts/intervals.py activity ACTIVITY_ID
+"$PYTHON" scripts/intervals.py intervals ACTIVITY_ID --limit 50
+"$PYTHON" scripts/intervals.py comments ACTIVITY_ID --limit 20
 "$PYTHON" scripts/intervals.py activities --days 14 --end YYYY-MM-DD
 "$PYTHON" scripts/intervals.py wellness --days 14 --end YYYY-MM-DD
 ```
 
-One detail call supplies summary metrics and zone times, not raw GPS streams,
-private descriptions or interval-by-interval history. Request another bounded
-window only for a concrete question; avoid full-history dumps.
+The activity detail call supplies summary metrics and zone times. Separate
+interval/comment reads are targeted and bounded; disclose omitted items/text.
+No raw streams, GPS or private descriptions are retrieved. Request another
+bounded window only for a concrete question; avoid full-history dumps.
 
 ## Preserve useful context across agents
 
@@ -120,10 +126,23 @@ Find the latest recorded activity, not the latest saved plan entry. If the
 report window is empty, say so; expand a little only if useful. Match the
 athlete's language. Briefly distinguish **observations**, **inferences**,
 **missing evidence** and **recommendation** without forcing headings.
+Use dated, identifiable evidence and like-for-like comparisons. Subjective
+effort, enjoyment, life stress and sleep opportunity matter even when load
+looks normal. Check relevant current science for substantive training/recovery
+questions as described in coaching guidance; disclose unavailable browsing.
 Do not save or remove a plan, update the profile or append records merely
 because a report/advice was requested.
 An explicit request or recorded preference to remember relevant user-supplied
 context permits only that narrow persistence, not changes to workouts.
+
+## Optional session feedback in Intervals
+
+Follow [activity comments](references/notes.md) only when a remote note is
+wanted. Show its exact activity/date/sport and text, explain visibility, and
+obtain explicit approval before posting that proposal SHA. Feedback alone or
+general feature approval is not approval to post. Append only; never overwrite
+a description. Verify read-back, and reconcile uncertain sends without retrying.
+Keep sensitive life context private unless specifically approved for that note.
 
 ## Show the plan (no writes)
 
