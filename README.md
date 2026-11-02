@@ -65,5 +65,3 @@ The phone sync adds daily health measurements, not gym sets, reps or weights.
 Plans are saved locally, with previous versions kept. Reviewing a session
 doesn't change your plan. A comment goes to Intervals only after you approve
 its exact text and target session.
-
-Need more help? See [manual setup](references/onboarding.md#local-python-setup).
