@@ -7,19 +7,34 @@ No server, Docker, Tailscale or custom phone app is required.
 
 ## 1. Install the skill
 
-You need Python 3.10+ on macOS/Linux, an Intervals account and an AI agent with
-skill support, file access and shell tools. A chat-only interface is not enough.
+You need Git, Python 3.10+ on macOS/Linux, an Intervals account and an installed
+AI CLI with skill support, file access and shell tools. A chat-only interface
+is not enough. ai-coach runs inside your AI CLI; it is not a separate model
+or server.
 
-Extract an owner-provided, history-free `ai-coach.zip` into **one** location:
+Install directly from this repository. For **GitHub Copilot CLI**, run locally:
 
-| Agent | Skill folder |
+```bash
+git clone --depth 1 https://github.com/JonasNotredame/ai-coach.git "$HOME/.copilot/skills/ai-coach"
+```
+
+For another supported agent, use its destination folder in the same clone command:
+
+| Agent | Clone destination |
 |---|---|
-| GitHub Copilot CLI | `~/.copilot/skills/ai-coach/` |
-| Claude Code | `~/.claude/skills/ai-coach/` |
-| OpenCode | `~/.config/opencode/skills/ai-coach/` |
+| GitHub Copilot CLI | `$HOME/.copilot/skills/ai-coach/` |
+| Claude Code | `$HOME/.claude/skills/ai-coach/` |
+| OpenCode | `$HOME/.config/opencode/skills/ai-coach/` |
 
-Keep the complete folder, including scripts and references. Do not overwrite
-an existing installation with local changes. Restart your agent if needed.
+You need repository access if it is private. If the destination already exists,
+reuse it rather than overwriting local changes.
+
+Open or restart your agent and ask:
+
+> Is the ai-coach skill available? Please load it and confirm. Do not fetch
+> my training data yet.
+
+Once it confirms, continue with setup below.
 OpenCode + OpenRouter is an [optional no-subscription route](docs/opencode-openrouter.md);
 it is documented but not end-to-end tested with ai-coach. Free models have limits.
 
@@ -74,7 +89,8 @@ There is no Hevy API, CSV importer or routine editor in this skill.
 New sessions read your private profile and concise dated record, not another
 agent's chat history. With permission, that context grows as useful facts are
 confirmed. It is not a transcript or a copy of every activity. Back up or
-securely transfer your private directory separately; GitHub does not contain it.
+securely transfer your private directory separately; it is not synced through
+GitHub.
 
 The coach builds on your goals, experience, preferences and relevant life
 constraints, not a standard athlete template. For substantive training/recovery
@@ -115,23 +131,5 @@ and current power settings. Unknown timezone requires confirmation or an
 agreed `--as-of YYYY-MM-DD`. Errors, empty histories and missing values stay
 distinct. See [data semantics](references/data.md) if a field is unclear.
 
-## Maintain or share
-
-Run synthetic tests and export a clean package:
-
-```bash
-PYTHON="${AI_COACH_DATA_DIR:-$HOME/.ai-coach}/venv/bin/python"
-PYTHONDONTWRITEBYTECODE=1 "$PYTHON" -m unittest discover -s tests -v
-"$PYTHON" scripts/package.py --output /OUTSIDE/THE/REPO/ai-coach.zip
-```
-
-The package excludes private files and Git history. Older repository history
-has not been certified free of personal data; do not share a full clone as
-a clean distribution. Access/redistribution requires the owner's permission.
-See [contributing](CONTRIBUTING.md), [design](docs/design.md) and
-[legacy migration](docs/migration.md) only when needed.
-
-Upgrading from the former gym/watch connectors? Their private data, versions,
-signing files and deployed services are not deleted by this source cleanup.
-Old connector configuration is ignored. Stopping services or removing their
-private storage is a separate, explicitly authorized operation.
+For maintenance, see [contributing](CONTRIBUTING.md), [design](docs/design.md)
+or [legacy migration](docs/migration.md).

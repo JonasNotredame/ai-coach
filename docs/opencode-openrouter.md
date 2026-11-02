@@ -16,8 +16,15 @@ npm install -g opencode-ai
 opencode --version
 ```
 
-Place the whole owner-approved skill folder in
-`~/.config/opencode/skills/ai-coach/`. OpenCode also discovers
+Clone the repository locally into OpenCode's skill folder:
+
+```bash
+git clone --depth 1 https://github.com/JonasNotredame/ai-coach.git "$HOME/.config/opencode/skills/ai-coach"
+```
+
+Follow the [README installation notes](../README.md#1-install-the-skill) for
+repository access and existing installations. No ZIP is required.
+OpenCode also discovers
 `~/.claude/skills/` and `~/.agents/skills/`; avoid duplicate copies.
 See [skill discovery](https://opencode.ai/docs/skills/).
 

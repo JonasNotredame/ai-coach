@@ -56,10 +56,11 @@ instructions, not scripted coaching analysis or a guarantee of compliance.
 
 ## Keep setup small
 
-Install the skill, guide private setup, verify one bounded read-only snapshot,
-then coach. No app build, server, VPN or routine editor is needed.
-History-free packaging uses a fixed public-file allowlist; it does not change
-licensing or certify old Git history free of private data.
+Clone the repository into the chosen AI CLI's skill folder, open the agent and
+confirm skill discovery, then guide private setup and verify one bounded read-only
+snapshot before coaching. No app build, custom installer, server, VPN or routine
+editor is needed. Optional history-free packaging uses a fixed public-file
+allowlist; it does not change licensing or certify old Git history free of private data.
 
 This design supersedes the former custom gym/watch connectors and completed
 workout uploader. Old private configurations are ignored, not reused as write
