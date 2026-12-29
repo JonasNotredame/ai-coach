@@ -291,6 +291,33 @@ class PrivateCase(unittest.TestCase):
         with self.assertRaises(config.DataError):
             client.activity("../athlete")
 
+    def test_power_curves_pick_durations_and_drop_names_and_weight(self):
+        client = intervals.Client()
+        client.get = Mock(return_value={
+            "secs": [5, 10, 60], "watts": [900, 800, 400], "weight": 70.0, "watts_per_kg": [12.8, 11.4, 5.7]})
+        result = client.power_curve("a1", [5, 60, 1200])
+        self.assertEqual(result["points"], [
+            {"secs": 5, "watts": 900}, {"secs": 60, "watts": 400}, {"secs": 1200, "watts": None}])
+        self.assertNotIn("\"weight\"", json.dumps(result))
+        client.get = Mock(return_value={
+            "list": [{"id": "42d", "start_date_local": "2026-11-18", "end_date_local": "2026-12-30",
+                      "secs": [5, 60], "watts": [900, 400], "activity_id": ["a1", "a2"], "weight": 70.0}],
+            "activities": {"a1": {"name": "private place", "start_date_local": "2026-12-29T17:28:12"},
+                           "a2": {"name": "private place", "start_date_local": "2026-12-01T10:00:00"}},
+        })
+        result = client.power_curves(["42d"], [60])
+        self.assertEqual(result["curves"][0]["data"]["points"], [
+            {"secs": 60, "watts": 400, "activity_id": "a2", "activity_date": "2026-12-01T10:00:00"}])
+        text = json.dumps(result)
+        self.assertNotIn("private place", text)
+        self.assertNotIn("\"weight\"", text)
+        self.assertEqual(client.get.call_args.args[1], {"type": "Ride", "curves": "42d"})
+        for periods, secs in ((["42d;x"], [60]), (["1d"] * 5, [60]), (["42d"], [0]), (["42d"], [True])):
+            with self.assertRaises(config.DataError):
+                client.power_curves(periods, secs)
+        with self.assertRaises(config.DataError):
+            client.power_curve("../athlete")
+
     def test_timezone_midnight_dst_and_inclusive_windows(self):
         self.assertEqual(config.local_today({"timezone": "Europe/Brussels"},
             datetime(2026, 10, 31, 23, 30, tzinfo=timezone.utc)).isoformat(), "2026-11-01")

@@ -2,6 +2,7 @@
 """Read-only, allowlisted Intervals.icu data. No coaching calculations."""
 import argparse
 import math
+import re
 from datetime import datetime, timedelta
 
 import requests
@@ -28,6 +29,8 @@ INTERVAL_FIELDS = (
     "id", "type", "start_time", "end_time", "moving_time", "elapsed_time",
     "average_watts", "weighted_average_watts", "average_heartrate", "average_cadence",
 )
+CURVE_SECS = (5, 10, 30, 60, 120, 300, 480, 600, 1200, 3600)
+CURVE_PERIOD = re.compile(r"^(\d{1,4}d|\d{1,2}y|all|r\.\d{4}-\d{2}-\d{2}\.\d{4}-\d{2}-\d{2})$")
 
 
 def require_consent():
@@ -85,6 +88,39 @@ def bounded(values, limit):
         raise DataError("Unexpected record-list response.")
     return {"status": "ok" if values else "empty", "records": values[:limit],
             "omitted_items": max(0, len(values) - limit)}
+
+
+def curve_secs(values):
+    if not isinstance(values, (list, tuple)) or not 1 <= len(values) <= 20 or not all(
+        isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= 86400 for v in values
+    ):
+        raise DataError("Curve durations must be 1-20 whole seconds of 1-86400.")
+    return sorted(set(values))
+
+
+def curve_points(curve, secs, dates=None):
+    """Best watts at the requested durations; durations absent from the curve stay null."""
+    if not isinstance(curve, dict):
+        raise DataError("Unexpected power-curve response.")
+    available, watts = curve.get("secs"), curve.get("watts")
+    sources = curve.get("activity_id")
+    if available is None or watts is None:
+        return [{"secs": s, "watts": None} for s in secs]
+    if not isinstance(available, list) or not isinstance(watts, list) or len(available) != len(watts) or (
+        sources is not None and (not isinstance(sources, list) or len(sources) != len(available))
+    ) or not all(scalar(v) for v in available + watts + (sources or [])):
+        raise DataError("Unexpected power-curve arrays.")
+    index = {s: i for i, s in enumerate(available)}
+    points = []
+    for s in secs:
+        i = index.get(s)
+        point = {"secs": s, "watts": watts[i] if i is not None else None}
+        if dates is not None:
+            source = sources[i] if i is not None and sources is not None else None
+            point["activity_id"] = source
+            point["activity_date"] = dates.get(source) if source is not None else None
+        points.append(point)
+    return points
 
 
 class Client:
@@ -206,6 +242,41 @@ class Client:
         result["total_items"] = len(data["icu_intervals"])
         return result
 
+    def power_curve(self, identifier, secs=CURVE_SECS):
+        activity_id(identifier)
+        secs = curve_secs(secs)
+        data = self.get(f"/activity/{identifier}/power-curve")
+        points = curve_points(data, secs)
+        return {"status": "ok" if any(p["watts"] is not None for p in points) else "missing",
+                "activity_id": identifier, "points": points,
+                "semantics": "Best average watts over each duration within this activity; null means the duration is unavailable."}
+
+    def power_curves(self, periods=("42d", "1y"), secs=CURVE_SECS):
+        if not isinstance(periods, (list, tuple)) or not 1 <= len(periods) <= 4 or not all(
+            isinstance(p, str) and CURVE_PERIOD.match(p) for p in periods
+        ):
+            raise DataError("Curve periods must be 1-4 of Nd, Ny, all or r.YYYY-MM-DD.YYYY-MM-DD.")
+        secs = curve_secs(secs)
+        # Intervals groups all cycling types under Ride for power curves.
+        data = self.get(f"/athlete/{self.athlete}/power-curves", {"type": "Ride", "curves": ",".join(periods)})
+        if not isinstance(data, dict) or not isinstance(data.get("list"), list):
+            raise DataError("Unexpected power-curves response.")
+        activities = data.get("activities") or {}
+        if not isinstance(activities, dict):
+            raise DataError("Unexpected power-curves activities.")
+        dates = {}
+        for key, item in activities.items():
+            stamp = item.get("start_date_local") if isinstance(item, dict) else None
+            dates[key] = stamp if isinstance(stamp, str) else None
+        curves = []
+        for curve in data["list"]:
+            record = project(curve, ("id", "start_date_local", "end_date_local"))
+            record["data"]["points"] = curve_points(curve, secs, dates)
+            curves.append(record)
+        return {"status": "ok" if curves else "empty", "curves": curves,
+                "semantics": "Best average watts per duration over each period, across all cycling types; "
+                             "activity_id/activity_date identify the source ride. Names and weight are omitted."}
+
     def comments(self, identifier, limit=20, since_id=None):
         activity_id(identifier)
         bounded([], limit)
@@ -256,7 +327,21 @@ def main():
         command = sub.add_parser(name)
         command.add_argument("id")
         command.add_argument("--limit", type=int, default=50 if name == "intervals" else 20)
+    secs_help = "Comma-separated durations in seconds (default %(default)s)."
+    default_secs = ",".join(map(str, CURVE_SECS))
+    curve = sub.add_parser("power-curve")
+    curve.add_argument("id")
+    curve.add_argument("--secs", default=default_secs, help=secs_help)
+    curves = sub.add_parser("power-curves")
+    curves.add_argument("--periods", default="42d,1y",
+                        help="Comma-separated Nd, Ny, all or r.YYYY-MM-DD.YYYY-MM-DD (default %(default)s).")
+    curves.add_argument("--secs", default=default_secs, help=secs_help)
     args = parser.parse_args()
+    if args.command in ("power-curve", "power-curves"):
+        try:
+            secs = [int(v) for v in args.secs.split(",")]
+        except ValueError:
+            raise DataError("Curve durations must be whole seconds.") from None
     client = Client()
     if args.command in ("activities", "wellness"):
         oldest, newest = window(args.days, args.end)
@@ -265,6 +350,10 @@ def main():
         result = client.activity(args.id)
     elif args.command in ("intervals", "comments"):
         result = getattr(client, args.command)(args.id, args.limit)
+    elif args.command == "power-curve":
+        result = client.power_curve(args.id, secs)
+    elif args.command == "power-curves":
+        result = client.power_curves(args.periods.split(","), secs)
     else:
         result = client.power_profile()
     return {"fetched_at": utc_now(), "source": "Intervals.icu", **result}

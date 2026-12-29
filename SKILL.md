@@ -99,12 +99,17 @@ Fetch only bounded additional evidence that could change the answer:
 "$PYTHON" scripts/intervals.py activity ACTIVITY_ID
 "$PYTHON" scripts/intervals.py intervals ACTIVITY_ID --limit 50
 "$PYTHON" scripts/intervals.py comments ACTIVITY_ID --limit 20
+"$PYTHON" scripts/intervals.py power-curve ACTIVITY_ID
+"$PYTHON" scripts/intervals.py power-curves --periods 42d,1y
 "$PYTHON" scripts/intervals.py activities --days 14 --end YYYY-MM-DD
 "$PYTHON" scripts/intervals.py wellness --days 14 --end YYYY-MM-DD
 ```
 
 The activity detail call supplies summary metrics and zone times. Separate
 interval/comment reads are targeted and bounded; disclose omitted items/text.
+Power curves give best watts per duration (5 s to 60 min) for one ride or
+over periods; use them for sprint/anaerobic/aerobic profile and progress, not
+as a test result.
 No raw streams, GPS or private descriptions are retrieved. Request another
 bounded window only for a concrete question; avoid full-history dumps.
 

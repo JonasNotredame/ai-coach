@@ -16,6 +16,8 @@ is the sole external write; retrieval and snapshots never call it.
 | `/api/v1/athlete/{id}` | Read sportSettings only into AI-visible output; discard unrelated account fields |
 | `/api/v1/activity/{id}?intervals=false` | Targeted activity summary and standard zone times, not raw streams |
 | `/api/v1/activity/{id}/intervals` | Targeted WORK/RECOVERY interval timing, power, HR and cadence |
+| `/api/v1/activity/{id}/power-curve` | Targeted best watts per duration within one activity |
+| `/api/v1/athlete/{id}/power-curves?type=Ride` | Best watts per duration over bounded periods, with source activity ID and date |
 | `/api/v1/activity/{id}/messages` (GET) | Targeted bounded comments, without account names or attachments |
 | `/api/v1/activity/{id}/messages` (POST) | Only `{"content": "exact approved text"}`; separate proposal/approval/read-back workflow |
 
@@ -65,6 +67,15 @@ upper limits in percent of FTP, as clarified in the public
 Custom zones are separate and unsupported here. Return missing anchors as
 missing, not a guessed default; settings retrieval time does not establish
 when FTP was last measured.
+
+Power curves: best average watts per duration (seconds). Defaults are 5 s,
+10 s, 30 s, 1, 2, 5, 8, 10, 20 and 60 min; up to 20 custom durations.
+Periods are `Nd`, `Ny`, `all` or `r.YYYY-MM-DD.YYYY-MM-DD` (max 4; default
+`42d,1y`). Intervals groups all cycling types under `Ride`, so indoor and
+outdoor rides are mixed: check the source activity before comparing with an
+indoor or outdoor FTP. A null value means the duration is not in the curve.
+Activity names, weight and W/kg are not returned. A period best is not a test
+result or a current FTP; short peaks depend on freshness, terrain and intent.
 
 Outputs project only allowlisted fields. Each record has `data` and
 `missing_fields`: explicit null remains null, zero remains zero, an empty
